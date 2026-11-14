@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Enums\HouseholdRole;
+use App\Models\Household;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -25,6 +27,8 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
+            'household_id' => Household::factory(),
+            'role' => HouseholdRole::Owner,
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),

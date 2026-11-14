@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Enums\HouseholdRole;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -16,6 +18,9 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 
 /**
  * @property int $id
+ * @property int $household_id
+ * @property HouseholdRole $role
+ * @property-read Household $household
  * @property string $name
  * @property string $email
  * @property Carbon|null $email_verified_at
@@ -45,6 +50,17 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'role' => HouseholdRole::class,
         ];
+    }
+
+    /**
+     * Get the household the user belongs to.
+     *
+     * @return BelongsTo<Household, $this>
+     */
+    public function household(): BelongsTo
+    {
+        return $this->belongsTo(Household::class);
     }
 }

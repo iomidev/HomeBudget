@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
 
 test('guests are redirected to the login page', function () {
     $response = $this->get(route('dashboard'));
@@ -13,4 +14,19 @@ test('authenticated users can visit the dashboard', function () {
 
     $response = $this->get(route('dashboard'));
     $response->assertOk();
+});
+
+test('the authenticated user\'s household is shared with the page', function () {
+    $user = User::factory()->create();
+    $household = $user->household;
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('auth.household', [
+                'id' => $household->id,
+                'name' => $household->name,
+                'currency' => 'EUR',
+            ])
+            ->where('auth.user.role', 'owner'));
 });
