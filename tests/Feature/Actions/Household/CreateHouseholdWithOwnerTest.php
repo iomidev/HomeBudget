@@ -27,3 +27,14 @@ it('gives each new owner a separate household', function () {
 
     expect($second->households()->sole()->id)->not->toBe($first->households()->sole()->id);
 });
+
+it('seeds the default categories for the new household', function () {
+    $user = app(CreateHouseholdWithOwner::class)->handle([
+        'name' => 'Anna',
+        'email' => 'anna@example.com',
+        'password' => 'password',
+    ]);
+
+    expect($user->currentHousehold()->categories()->orderBy('name')->pluck('name')->all())
+        ->toBe(['Rent', 'Salary', 'Supermarket']);
+});

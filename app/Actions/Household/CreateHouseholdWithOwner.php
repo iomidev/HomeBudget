@@ -2,6 +2,7 @@
 
 namespace App\Actions\Household;
 
+use App\Actions\Category\SeedDefaultCategories;
 use App\Enums\UserRole;
 use App\Models\Household;
 use App\Models\User;
@@ -9,8 +10,11 @@ use Illuminate\Support\Facades\DB;
 
 final class CreateHouseholdWithOwner
 {
+    public function __construct(private SeedDefaultCategories $seedDefaultCategories) {}
+
     /**
-     * Create a user, a household they own, and their membership of it.
+     * Create a user, a household they own with the default categories, and
+     * their membership of it.
      *
      * @param  array{name: string, email: string, password: string}  $input
      *
@@ -35,6 +39,8 @@ final class CreateHouseholdWithOwner
             $household->save();
 
             $household->members()->attach($user);
+
+            $this->seedDefaultCategories->handle($household);
 
             return $user;
         });

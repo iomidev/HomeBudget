@@ -2,6 +2,7 @@
 
 use App\Actions\Household\DeleteHousehold;
 use App\Enums\UserRole;
+use App\Models\Category;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -44,4 +45,15 @@ it('leaves other households and their members untouched', function () {
 
     $this->assertModelExists($otherOwner);
     $this->assertModelExists($otherOwner->ownedHouseholds()->sole());
+});
+
+it('deletes the household\'s categories, subcategories included', function () {
+    $household = User::factory()->create()->ownedHouseholds()->sole();
+    $food = Category::factory()->for($household)->create();
+    $groceries = Category::factory()->childOf($food)->create();
+
+    app(DeleteHousehold::class)->handle($household);
+
+    $this->assertModelMissing($food);
+    $this->assertModelMissing($groceries);
 });
