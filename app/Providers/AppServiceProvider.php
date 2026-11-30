@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Enums\UserRole;
+use App\Models\Category;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
@@ -33,11 +34,24 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Grant the global system admin every ability, before any policy runs.
      *
-     * Returning null for everyone else lets the policies decide.
+     * Returning null for everyone else lets the policies decide. Deleting a
+     * category is left to CategoryPolicy for admins too: a category with
+     * subcategories or transactions must be archived, which the database
+     * enforces anyway (transactions.category_id restricts deletion).
      */
     protected function configureAuthorization(): void
     {
-        Gate::before(fn (User $user): ?bool => $user->role === UserRole::Admin ? true : null);
+        Gate::before(function (User $user, string $ability, array $arguments): ?bool {
+            if ($user->role !== UserRole::Admin) {
+                return null;
+            }
+
+            if ($ability === 'delete' && ($arguments[0] ?? null) instanceof Category) {
+                return null;
+            }
+
+            return true;
+        });
     }
 
     /**

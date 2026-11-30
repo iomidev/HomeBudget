@@ -2,6 +2,7 @@
 
 use App\Enums\UserRole;
 use App\Models\Category;
+use App\Models\Transaction;
 use App\Models\User;
 
 test('owner and members of the household may view, update and delete its category', function (UserRole $role, string $ability) {
@@ -51,3 +52,42 @@ test('a global admin may do anything with a category of a household they do not 
 
     expect($admin->can($ability, $category))->toBeTrue();
 })->with(['view', 'update', 'delete']);
+
+test('a category used by transactions may not be deleted, but may still be updated', function () {
+    $user = User::factory()->create();
+    $supermarket = Category::factory()->for($user->currentHousehold())->create();
+    Transaction::factory()->for($user)->for($supermarket)->create();
+
+    expect($user->can('delete', $supermarket))->toBeFalse()
+        ->and($user->can('update', $supermarket))->toBeTrue();
+});
+
+test('the preloaded transactions flag gives the same answer as the query', function (bool $withTransaction) {
+    $user = User::factory()->create();
+    $category = Category::factory()->for($user->currentHousehold())->create();
+    if ($withTransaction) {
+        Transaction::factory()->for($user)->for($category)->create();
+    }
+
+    $preloaded = Category::query()->withExists('transactions')->findOrFail($category->id);
+
+    expect($user->can('delete', $preloaded))->toBe(! $withTransaction)
+        ->and($user->can('delete', $category->fresh()))->toBe(! $withTransaction);
+})->with([
+    'with a transaction' => true,
+    'without transactions' => false,
+]);
+
+test('a global admin may not delete a category with subcategories or transactions either', function (string $dependency) {
+    $owner = User::factory()->create();
+    $category = Category::factory()->for($owner->currentHousehold())->create();
+    if ($dependency === 'subcategory') {
+        Category::factory()->childOf($category)->create();
+    } else {
+        Transaction::factory()->for($owner)->for($category)->create();
+    }
+    $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+    expect($admin->can('delete', $category))->toBeFalse()
+        ->and($admin->can('update', $category))->toBeTrue();
+})->with(['subcategory', 'transaction']);

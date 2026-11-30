@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Transaction;
 use App\Models\User;
 
 test('profile page is displayed', function () {
@@ -123,4 +124,18 @@ test('correct password must be provided to delete account', function () {
         ->assertRedirect(route('profile.edit'));
 
     expect($user->fresh())->not->toBeNull();
+});
+
+test('a user with transactions can delete their account', function () {
+    $user = User::factory()->create();
+    $transaction = Transaction::factory()->for($user)->create();
+
+    $this->actingAs($user)
+        ->delete(route('profile.destroy'), ['password' => 'password'])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect('/');
+
+    $this->assertGuest();
+    $this->assertModelMissing($user);
+    $this->assertModelMissing($transaction);
 });

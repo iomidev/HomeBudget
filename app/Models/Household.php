@@ -55,4 +55,14 @@ class Household extends Model
     {
         return $this->hasMany(Category::class);
     }
+
+    /**
+     * Get the household's transactions.
+     *
+     * @return HasMany<Transaction, $this>
+     */
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class);
+    }
 }

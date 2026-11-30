@@ -161,9 +161,9 @@ const isOwner = (member: HouseholdMember): boolean =>
                                         >Remove {{ member.name }}?</DialogTitle
                                     >
                                     <DialogDescription>
-                                        Their account is deleted and they can no
-                                        longer log in. Transactions they entered
-                                        stay in the household. This cannot be
+                                        Their account and all transactions
+                                        assigned to them are deleted, and they
+                                        can no longer log in. This cannot be
                                         undone.
                                     </DialogDescription>
                                 </DialogHeader>

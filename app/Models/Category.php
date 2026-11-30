@@ -73,4 +73,14 @@ class Category extends Model
     {
         $query->whereNull($this->qualifyColumn('archived_at'));
     }
+
+    /**
+     * Get the transactions in this category.
+     *
+     * @return HasMany<Transaction, $this>
+     */
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class);
+    }
 }

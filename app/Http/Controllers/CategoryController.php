@@ -30,7 +30,11 @@ class CategoryController extends Controller
 
         $categories = Category::forHousehold($user->currentHousehold())
             ->whereNull('parent_id')
-            ->with(['children' => fn ($query) => $query->orderBy('name')->orderBy('id'), 'children.children'])
+            ->withExists('transactions')
+            ->with([
+                'children' => fn ($query) => $query->withExists('transactions')->orderBy('name')->orderBy('id'),
+                'children.children',
+            ])
             ->orderBy('name')
             ->orderBy('id')
             ->get();

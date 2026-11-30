@@ -5,6 +5,7 @@ namespace App\Actions\Household;
 use App\Actions\User\DeleteUserAccount;
 use App\Enums\UserRole;
 use App\Models\Household;
+use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -17,7 +18,9 @@ final class DeleteHousehold
      *
      * Every member is deleted, owner included, except admins: an admin who
      * belonged to the household only loses the membership. Budget data with
-     * a household_id is removed by its cascading foreign key.
+     * a household_id is removed by its cascading foreign key. Remaining
+     * transactions (e.g. an admin's) are deleted first, because their
+     * category_id restricts the cascade from deleting the categories.
      *
      * @return list<int> ids of the user accounts that were deleted
      *
@@ -35,6 +38,8 @@ final class DeleteHousehold
                     $this->deleteUserAccount->handle($member);
                     $deletedUserIds[] = $member->id;
                 });
+
+            Transaction::forHousehold($household)->delete();
 
             $household->delete();
 

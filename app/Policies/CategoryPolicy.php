@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\User;
 
@@ -45,20 +46,30 @@ class CategoryPolicy
     }
 
     /**
-     * Members may delete a category only while nothing depends on it: a main
-     * category with subcategories must be archived instead. Once transactions
-     * exist (milestone 4), a category they use must be archived as well.
+     * Members, and global admins for any household, may delete a category
+     * only while nothing depends on it: a main category with subcategories,
+     * or a category used by transactions, must be archived instead. This is
+     * the one ability Gate::before leaves to the policy for admins.
      *
-     * Uses already loaded children when present, so checking every category
-     * of a list does not run one query each.
+     * Uses already loaded children and a preloaded transactions_exists flag
+     * (withExists('transactions')) when present, so checking every category
+     * of a list does not run queries for each.
      */
     public function delete(User $user, Category $category): bool
     {
+        if ($user->role !== UserRole::Admin && ! $this->belongsToUsersHousehold($user, $category)) {
+            return false;
+        }
+
         $hasChildren = $category->relationLoaded('children')
             ? $category->children->isNotEmpty()
             : $category->children()->exists();
 
-        return $this->belongsToUsersHousehold($user, $category) && ! $hasChildren;
+        $hasTransactions = $category->hasAttribute('transactions_exists')
+            ? (bool) $category->getAttribute('transactions_exists')
+            : $category->transactions()->exists();
+
+        return ! $hasChildren && ! $hasTransactions;
     }
 
     /**

@@ -3,6 +3,7 @@
 use App\Enums\CategoryType;
 use App\Enums\UserRole;
 use App\Models\Category;
+use App\Models\Transaction;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -176,6 +177,43 @@ describe('destroy', function () {
         $this->actingAs($user)->delete(route('categories.destroy', $food))->assertForbidden();
 
         $this->assertModelExists($food);
+    });
+
+    test('a category used by transactions gets 403 and is offered for archiving instead', function () {
+        $user = User::factory()->create();
+        $supermarket = Category::factory()->for($user->currentHousehold())->create(['name' => 'Supermarket']);
+        Transaction::factory()->for($user)->for($supermarket)->create();
+
+        $this->actingAs($user)->delete(route('categories.destroy', $supermarket))->assertForbidden();
+        $this->assertModelExists($supermarket);
+
+        $this->actingAs($user)
+            ->get(route('categories.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('categories.0.can_delete', false)
+                ->where('categories.0.can_update', true));
+    });
+
+    test('a subcategory used by transactions is not deletable on the list', function () {
+        $user = User::factory()->create();
+        $food = Category::factory()->for($user->currentHousehold())->create();
+        $groceries = Category::factory()->childOf($food)->create();
+        Transaction::factory()->for($user)->for($groceries)->create();
+
+        $this->actingAs($user)
+            ->get(route('categories.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('categories.0.children.0.can_delete', false));
+    });
+
+    test('a global admin gets 403 instead of a server error for a used category', function () {
+        $owner = User::factory()->create();
+        $supermarket = Category::factory()->for($owner->currentHousehold())->create();
+        Transaction::factory()->for($owner)->for($supermarket)->create();
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $this->actingAs($admin)->delete(route('categories.destroy', $supermarket))->assertForbidden();
+
+        $this->assertModelExists($supermarket);
     });
 
     test('a category of another household gets 403', function () {
