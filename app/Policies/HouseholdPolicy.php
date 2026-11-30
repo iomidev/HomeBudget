@@ -13,7 +13,7 @@ class HouseholdPolicy
      */
     public function view(User $user, Household $household): bool
     {
-        return $household->members()->whereKey($user->id)->exists();
+        return $user->currentHousehold()?->is($household) ?? false;
     }
 
     /**

@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Settings\HouseholdController;
+use App\Http\Controllers\Settings\HouseholdMemberController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -22,6 +24,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('settings/password', [SecurityController::class, 'update'])
         ->middleware('throttle:6,1')
         ->name('user-password.update');
+
+    Route::get('settings/household', [HouseholdController::class, 'edit'])->name('household.edit');
+    Route::patch('settings/household', [HouseholdController::class, 'update'])->name('household.update');
+    Route::delete('settings/household/{household}', [HouseholdController::class, 'destroy'])->name('household.destroy');
+    Route::post('settings/household/members', [HouseholdMemberController::class, 'store'])->name('household.members.store');
+    Route::delete('settings/household/members/{member}', [HouseholdMemberController::class, 'destroy'])->name('household.members.destroy');
 
     Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
 });

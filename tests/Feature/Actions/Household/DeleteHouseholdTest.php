@@ -1,0 +1,47 @@
+<?php
+
+use App\Actions\Household\DeleteHousehold;
+use App\Enums\UserRole;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+it('deletes the household and the accounts of all its members, owner included', function () {
+    $owner = User::factory()->create();
+    $household = $owner->ownedHouseholds()->sole();
+    $member = User::factory()->hasAttached($household)->create(['role' => UserRole::Member]);
+    DB::table('sessions')->insert([
+        'id' => 'member-session',
+        'user_id' => $member->id,
+        'payload' => '',
+        'last_activity' => now()->timestamp,
+    ]);
+
+    $deletedUserIds = app(DeleteHousehold::class)->handle($household);
+
+    expect($deletedUserIds)->toEqualCanonicalizing([$owner->id, $member->id]);
+    $this->assertModelMissing($household);
+    $this->assertModelMissing($owner);
+    $this->assertModelMissing($member);
+    $this->assertDatabaseMissing('sessions', ['user_id' => $member->id]);
+});
+
+it('keeps an admin who belonged to the household and only removes the membership', function () {
+    $household = User::factory()->create()->ownedHouseholds()->sole();
+    $admin = User::factory()->hasAttached($household)->create(['role' => UserRole::Admin]);
+
+    $deletedUserIds = app(DeleteHousehold::class)->handle($household);
+
+    expect($deletedUserIds)->not->toContain($admin->id);
+    $this->assertModelExists($admin);
+    expect($admin->fresh()->currentHousehold())->toBeNull();
+});
+
+it('leaves other households and their members untouched', function () {
+    $household = User::factory()->create()->ownedHouseholds()->sole();
+    $otherOwner = User::factory()->create();
+
+    app(DeleteHousehold::class)->handle($household);
+
+    $this->assertModelExists($otherOwner);
+    $this->assertModelExists($otherOwner->ownedHouseholds()->sole());
+});

@@ -21,6 +21,8 @@ export type Household = {
     currency: string;
 };
 
+export type HouseholdMember = Pick<User, 'id' | 'name' | 'email' | 'role'>;
+
 export type Auth = {
     user: User;
     household: Household | null;
