@@ -6,15 +6,18 @@ use Database\Factories\HouseholdFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
+ * @property int|null $user_id
  * @property string $name
  * @property string $currency
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property-read User|null $owner
  */
 #[Fillable(['name', 'currency'])]
 class Household extends Model
@@ -23,12 +26,22 @@ class Household extends Model
     use HasFactory;
 
     /**
-     * Get the members of the household.
+     * Get the user who owns the household.
      *
-     * @return HasMany<User, $this>
+     * @return BelongsTo<User, $this>
      */
-    public function users(): HasMany
+    public function owner(): BelongsTo
     {
-        return $this->hasMany(User::class);
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * Get the members of the household, including the owner.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function members(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class)->withTimestamps();
     }
 }

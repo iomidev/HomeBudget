@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Enums\HouseholdRole;
+use App\Enums\UserRole;
 use App\Models\Household;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -27,10 +27,9 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'household_id' => Household::factory(),
-            'role' => HouseholdRole::Owner,
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
+            'role' => UserRole::Owner,
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
@@ -38,6 +37,22 @@ class UserFactory extends Factory
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
         ];
+    }
+
+    /**
+     * Give every created user a household they own and belong to, unless a
+     * membership was already attached (for example with hasAttached()).
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            if ($user->households()->exists()) {
+                return;
+            }
+
+            $household = Household::factory()->for($user, 'owner')->create();
+            $household->members()->attach($user);
+        });
     }
 
     /**

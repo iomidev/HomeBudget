@@ -18,15 +18,15 @@ test('authenticated users can visit the dashboard', function () {
 
 test('the authenticated user\'s household is shared with the page', function () {
     $user = User::factory()->create();
-    $household = $user->household;
+    $household = $user->households()->sole();
 
     $this->actingAs($user)
         ->get(route('dashboard'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('auth.household', [
                 'id' => $household->id,
+                'user_id' => $user->id,
                 'name' => $household->name,
                 'currency' => 'EUR',
-            ])
-            ->where('auth.user.role', 'owner'));
+            ]));
 });

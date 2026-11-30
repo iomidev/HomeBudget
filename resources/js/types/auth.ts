@@ -1,9 +1,8 @@
 export type User = {
     id: number;
-    household_id: number;
-    role: HouseholdRole;
     name: string;
     email: string;
+    role: UserRole;
     avatar?: string;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
@@ -12,10 +11,12 @@ export type User = {
     [key: string]: unknown;
 };
 
-export type HouseholdRole = 'owner' | 'member';
+export type UserRole = 'admin' | 'owner' | 'member';
 
 export type Household = {
     id: number;
+    /** The owner's user id. */
+    user_id: number | null;
     name: string;
     currency: string;
 };

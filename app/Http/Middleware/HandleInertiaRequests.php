@@ -40,7 +40,7 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
-                'household' => $request->user()?->household?->only(['id', 'name', 'currency']),
+                'household' => $request->user()?->households->first()?->only(['id', 'user_id', 'name', 'currency']),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

@@ -1,6 +1,6 @@
 <?php
 
-use App\Enums\HouseholdRole;
+use App\Enums\UserRole;
 use App\Models\User;
 use Laravel\Fortify\Features;
 
@@ -36,6 +36,6 @@ test('registering makes the new user owner of a new household', function () {
 
     $user = User::firstWhere('email', 'test@example.com');
 
-    expect($user->role)->toBe(HouseholdRole::Owner)
-        ->and($user->household)->not->toBeNull();
+    expect($user->role)->toBe(UserRole::Owner)
+        ->and($user->households()->sole()->owner->is($user))->toBeTrue();
 });
