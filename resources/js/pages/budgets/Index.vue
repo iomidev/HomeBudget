@@ -6,7 +6,7 @@ import BudgetCell from '@/components/BudgetCell.vue';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { index } from '@/routes/budgets';
+import { index, report } from '@/routes/budgets';
 import { index as categoriesIndex } from '@/routes/categories';
 import type { BudgetRow } from '@/types';
 

@@ -3,6 +3,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import {
     ArrowLeftRight,
     BookOpen,
+    ChartColumn,
     Folder,
     HandCoins,
     LayoutGrid,
@@ -46,7 +47,10 @@ import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { getInitials } from '@/composables/useInitials';
 import { toUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
-import { index as budgetsIndex } from '@/routes/budgets';
+import {
+    index as budgetsIndex,
+    report as budgetReport,
+} from '@/routes/budgets';
 import { index as categoriesIndex } from '@/routes/categories';
 import { index as transactionsIndex } from '@/routes/transactions';
 import { index as transfersIndex } from '@/routes/transfers';
@@ -87,6 +91,11 @@ const mainNavItems: NavItem[] = [
         title: 'Budgets',
         href: budgetsIndex(),
         icon: PiggyBank,
+    },
+    {
+        title: 'Budget vs actual',
+        href: budgetReport(),
+        icon: ChartColumn,
     },
     {
         title: 'Categories',
