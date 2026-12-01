@@ -75,4 +75,14 @@ class Household extends Model
     {
         return $this->hasMany(Transfer::class);
     }
+
+    /**
+     * Get the household's monthly budgets.
+     *
+     * @return HasMany<Budget, $this>
+     */
+    public function budgets(): HasMany
+    {
+        return $this->hasMany(Budget::class);
+    }
 }

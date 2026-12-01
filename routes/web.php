@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\CategoryArchiveController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\TransactionController;
@@ -21,6 +22,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('transactions/{transaction}/flag', [TransactionFlagController::class, 'destroy'])->name('transactions.unflag');
 
     Route::resource('transfers', TransferController::class)->except('show');
+
+    Route::get('budgets', [BudgetController::class, 'index'])->name('budgets.index');
+    Route::put('budgets', [BudgetController::class, 'update'])->name('budgets.update');
+    Route::post('budgets/copy', [BudgetController::class, 'copy'])->name('budgets.copy');
 });
 
 require __DIR__.'/settings.php';

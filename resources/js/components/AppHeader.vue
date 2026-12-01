@@ -7,6 +7,7 @@ import {
     HandCoins,
     LayoutGrid,
     Menu,
+    PiggyBank,
     Search,
     Tags,
 } from '@lucide/vue';
@@ -45,6 +46,7 @@ import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { getInitials } from '@/composables/useInitials';
 import { toUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
+import { index as budgetsIndex } from '@/routes/budgets';
 import { index as categoriesIndex } from '@/routes/categories';
 import { index as transactionsIndex } from '@/routes/transactions';
 import { index as transfersIndex } from '@/routes/transfers';
@@ -80,6 +82,11 @@ const mainNavItems: NavItem[] = [
         title: 'Transfers',
         href: transfersIndex(),
         icon: HandCoins,
+    },
+    {
+        title: 'Budgets',
+        href: budgetsIndex(),
+        icon: PiggyBank,
     },
     {
         title: 'Categories',

@@ -6,6 +6,7 @@ import {
     FolderGit2,
     HandCoins,
     LayoutGrid,
+    PiggyBank,
     Tags,
 } from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
@@ -22,6 +23,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as budgetsIndex } from '@/routes/budgets';
 import { index as categoriesIndex } from '@/routes/categories';
 import { index as transactionsIndex } from '@/routes/transactions';
 import { index as transfersIndex } from '@/routes/transfers';
@@ -42,6 +44,11 @@ const mainNavItems: NavItem[] = [
         title: 'Transfers',
         href: transfersIndex(),
         icon: HandCoins,
+    },
+    {
+        title: 'Budgets',
+        href: budgetsIndex(),
+        icon: PiggyBank,
     },
     {
         title: 'Categories',
