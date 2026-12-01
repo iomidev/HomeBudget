@@ -3,6 +3,7 @@
 use App\Actions\Household\DeleteHousehold;
 use App\Enums\UserRole;
 use App\Models\Category;
+use App\Models\Transfer;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -56,4 +57,16 @@ it('deletes the household\'s categories, subcategories included', function () {
 
     $this->assertModelMissing($food);
     $this->assertModelMissing($groceries);
+});
+
+it('deletes a household whose members have transfers between them', function () {
+    $owner = User::factory()->create();
+    $household = $owner->currentHousehold();
+    $partner = User::factory()->hasAttached($household)->create(['role' => UserRole::Member]);
+    $transfer = Transfer::factory()->between($partner, $owner)->create();
+
+    app(DeleteHousehold::class)->handle($household);
+
+    $this->assertModelMissing($household);
+    $this->assertModelMissing($transfer);
 });

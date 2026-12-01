@@ -4,6 +4,7 @@ use App\Http\Controllers\CategoryArchiveController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\TransactionFlagController;
+use App\Http\Controllers\TransferController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Welcome')->name('home');
@@ -18,6 +19,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('transactions', TransactionController::class)->except('show');
     Route::post('transactions/{transaction}/flag', [TransactionFlagController::class, 'store'])->name('transactions.flag');
     Route::delete('transactions/{transaction}/flag', [TransactionFlagController::class, 'destroy'])->name('transactions.unflag');
+
+    Route::resource('transfers', TransferController::class)->except('show');
 });
 
 require __DIR__.'/settings.php';

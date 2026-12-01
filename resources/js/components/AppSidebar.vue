@@ -4,6 +4,7 @@ import {
     ArrowLeftRight,
     BookOpen,
     FolderGit2,
+    HandCoins,
     LayoutGrid,
     Tags,
 } from '@lucide/vue';
@@ -23,6 +24,7 @@ import {
 import { dashboard } from '@/routes';
 import { index as categoriesIndex } from '@/routes/categories';
 import { index as transactionsIndex } from '@/routes/transactions';
+import { index as transfersIndex } from '@/routes/transfers';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -35,6 +37,11 @@ const mainNavItems: NavItem[] = [
         title: 'Transactions',
         href: transactionsIndex(),
         icon: ArrowLeftRight,
+    },
+    {
+        title: 'Transfers',
+        href: transfersIndex(),
+        icon: HandCoins,
     },
     {
         title: 'Categories',

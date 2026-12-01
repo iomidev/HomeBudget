@@ -1,6 +1,8 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Models\Transaction;
+use App\Models\Transfer;
 use App\Models\User;
 use App\Notifications\SetPassword;
 use Illuminate\Support\Facades\Notification;
@@ -95,6 +97,29 @@ describe('remove', function () {
             ->assertRedirect(route('household.edit'));
 
         $this->assertModelMissing($member);
+    });
+
+    test('removing a member deletes their transfers and transactions, and keeps everyone else\'s', function () {
+        $owner = User::factory()->create();
+        $household = $owner->currentHousehold();
+        [$member, $child] = User::factory()->count(2)->hasAttached($household)->create(['role' => UserRole::Member]);
+        $sent = Transfer::factory()->between($member, $owner)->create();
+        $received = Transfer::factory()->between($owner, $member)->create();
+        $betweenOthers = Transfer::factory()->between($owner, $child)->create(['created_by' => $member->id]);
+        $membersTransaction = Transaction::factory()->for($member)->create();
+        $ownersTransaction = Transaction::factory()->for($owner)->create();
+
+        $this->actingAs($owner)
+            ->delete(route('household.members.destroy', $member))
+            ->assertRedirect(route('household.edit'));
+
+        $this->assertModelMissing($member);
+        $this->assertModelMissing($sent);
+        $this->assertModelMissing($received);
+        $this->assertModelMissing($membersTransaction);
+        $this->assertModelExists($betweenOthers);
+        $this->assertModelExists($ownersTransaction);
+        expect($betweenOthers->fresh()->created_by)->toBeNull();
     });
 
     test('an admin who is a member can remove another member', function () {

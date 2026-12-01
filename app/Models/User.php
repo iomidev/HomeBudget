@@ -90,4 +90,24 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return $this->hasMany(Transaction::class);
     }
+
+    /**
+     * Get the transfers this user sent to another member.
+     *
+     * @return HasMany<Transfer, $this>
+     */
+    public function sentTransfers(): HasMany
+    {
+        return $this->hasMany(Transfer::class, 'from_user_id');
+    }
+
+    /**
+     * Get the transfers this user received from another member.
+     *
+     * @return HasMany<Transfer, $this>
+     */
+    public function receivedTransfers(): HasMany
+    {
+        return $this->hasMany(Transfer::class, 'to_user_id');
+    }
 }

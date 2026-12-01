@@ -4,6 +4,7 @@ import {
     ArrowLeftRight,
     BookOpen,
     Folder,
+    HandCoins,
     LayoutGrid,
     Menu,
     Search,
@@ -46,6 +47,7 @@ import { toUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { index as categoriesIndex } from '@/routes/categories';
 import { index as transactionsIndex } from '@/routes/transactions';
+import { index as transfersIndex } from '@/routes/transfers';
 import type { BreadcrumbItem, NavItem } from '@/types';
 
 type Props = {
@@ -73,6 +75,11 @@ const mainNavItems: NavItem[] = [
         title: 'Transactions',
         href: transactionsIndex(),
         icon: ArrowLeftRight,
+    },
+    {
+        title: 'Transfers',
+        href: transfersIndex(),
+        icon: HandCoins,
     },
     {
         title: 'Categories',

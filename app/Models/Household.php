@@ -65,4 +65,14 @@ class Household extends Model
     {
         return $this->hasMany(Transaction::class);
     }
+
+    /**
+     * Get the transfers between the household's members.
+     *
+     * @return HasMany<Transfer, $this>
+     */
+    public function transfers(): HasMany
+    {
+        return $this->hasMany(Transfer::class);
+    }
 }
