@@ -41,7 +41,9 @@ return new class extends Migration
             $table->index(['to_user_id', 'date']);
         });
 
-        DB::statement('ALTER TABLE transfers ADD CONSTRAINT transfers_amount_positive CHECK (amount > 0)');
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement('ALTER TABLE transfers ADD CONSTRAINT transfers_amount_positive CHECK (amount > 0)');
+        }
     }
 
     /**
