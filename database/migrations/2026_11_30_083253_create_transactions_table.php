@@ -39,7 +39,9 @@ return new class extends Migration
             $table->index(['category_id', 'date']);
         });
 
-        DB::statement('ALTER TABLE transactions ADD CONSTRAINT transactions_amount_not_zero CHECK (amount <> 0)');
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement('ALTER TABLE transactions ADD CONSTRAINT transactions_amount_not_zero CHECK (amount <> 0)');
+        }
     }
 
     /**
