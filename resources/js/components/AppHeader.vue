@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { BookOpen, Folder, LayoutGrid, Menu, Search } from '@lucide/vue';
+import {
+    ArrowLeftRight,
+    BookOpen,
+    ChartColumn,
+    Folder,
+    HandCoins,
+    LayoutGrid,
+    Menu,
+    PiggyBank,
+    Search,
+    Tags,
+} from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
@@ -36,6 +47,13 @@ import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { getInitials } from '@/composables/useInitials';
 import { toUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
+import {
+    index as budgetsIndex,
+    report as budgetReport,
+} from '@/routes/budgets';
+import { index as categoriesIndex } from '@/routes/categories';
+import { index as transactionsIndex } from '@/routes/transactions';
+import { index as transfersIndex } from '@/routes/transfers';
 import type { BreadcrumbItem, NavItem } from '@/types';
 
 type Props = {
@@ -58,6 +76,31 @@ const mainNavItems: NavItem[] = [
         title: 'Dashboard',
         href: dashboard(),
         icon: LayoutGrid,
+    },
+    {
+        title: 'Transactions',
+        href: transactionsIndex(),
+        icon: ArrowLeftRight,
+    },
+    {
+        title: 'Transfers',
+        href: transfersIndex(),
+        icon: HandCoins,
+    },
+    {
+        title: 'Budgets',
+        href: budgetsIndex(),
+        icon: PiggyBank,
+    },
+    {
+        title: 'Budget vs actual',
+        href: budgetReport(),
+        icon: ChartColumn,
+    },
+    {
+        title: 'Categories',
+        href: categoriesIndex(),
+        icon: Tags,
     },
 ];
 

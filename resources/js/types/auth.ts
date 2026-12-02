@@ -2,6 +2,7 @@ export type User = {
     id: number;
     name: string;
     email: string;
+    role: UserRole;
     avatar?: string;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
@@ -10,8 +11,21 @@ export type User = {
     [key: string]: unknown;
 };
 
+export type UserRole = 'admin' | 'owner' | 'member';
+
+export type Household = {
+    id: number;
+    /** The owner's user id. */
+    user_id: number | null;
+    name: string;
+    currency: string;
+};
+
+export type HouseholdMember = Pick<User, 'id' | 'name' | 'email' | 'role'>;
+
 export type Auth = {
     user: User;
+    household: Household | null;
 };
 
 export type Passkey = {
