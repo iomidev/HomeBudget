@@ -69,13 +69,24 @@ jobs:
           Host prod
             HostName ${{ secrets.SSH_HOST }}
             User ${{ secrets.SSH_USER }}
-            Port ${{ secrets.SSH_PORT || 22 }}
+            Port ${{ secrets.SSH_PORT }}
             IdentityFile ~/.ssh/id_deploy
+            StrictHostKeyChecking yes
           EOF
+
+      - name: Check SSH host key
+        run: |
+          echo "Fingerprints stored in SSH_KNOWN_HOSTS:"
+          ssh-keygen -l -f ~/.ssh/known_hosts || echo "  (empty or invalid!)"
+          echo
+          echo "Fingerprints the server presents:"
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_HOST }} 2>/dev/null | ssh-keygen -l -f - || echo "  (server not reachable on this host/port!)"
+          echo
+          ssh -o BatchMode=yes prod "echo SSH connection OK"
 
       - name: Maintenance mode on
         # "|| true" so the very first deploy (no artisan yet) doesn't fail
-        run: ssh prod "cd ${{ vars.APP_PATH || secrets.APP_PATH }} && php artisan down --retry=15 || true"
+        run: ssh prod "cd ${{ vars.APP_PATH || secrets.APP_PATH }} && php${{ env.PHP_VERSION }} artisan down --retry=15 || true"
 
       - name: Upload code
         run: |
@@ -97,15 +108,15 @@ jobs:
           cd "${{ vars.APP_PATH || secrets.APP_PATH }}"
 
           # Always bring the site back up, even if a step below fails
-          trap 'php artisan up' EXIT
+          trap 'php${{ env.PHP_VERSION }} artisan up' EXIT
 
           ln -sfn "$PWD/storage/app/public" public/storage
 
-          php artisan migrate --force
-          php artisan optimize          # config, routes, views, events
+          php${{ env.PHP_VERSION }} artisan migrate --force
+          php${{ env.PHP_VERSION }} artisan optimize          # config, routes, views, events
 
           # Refresh OPcache + workers
           sudo systemctl reload php${{ env.PHP_VERSION }}-fpm || true
-          php artisan queue:restart
-          # php artisan inertia:stop-ssr   # if using SSR (supervisor restarts it)
+          php${{ env.PHP_VERSION }} artisan queue:restart
+          # php${{ env.PHP_VERSION }} artisan inertia:stop-ssr   # if using SSR (supervisor restarts it)
           EOF
