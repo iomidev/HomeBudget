@@ -36,8 +36,10 @@ return new class extends Migration
             $table->index(['household_id', 'month']);
         });
 
-        DB::statement('ALTER TABLE budgets ADD CONSTRAINT budgets_amount_positive CHECK (amount > 0)');
-        DB::statement('ALTER TABLE budgets ADD CONSTRAINT budgets_month_first_day CHECK (DAYOFMONTH(month) = 1)');
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement('ALTER TABLE budgets ADD CONSTRAINT budgets_amount_positive CHECK (amount > 0)');
+            DB::statement('ALTER TABLE budgets ADD CONSTRAINT budgets_month_first_day CHECK (DAYOFMONTH(month) = 1)');
+        }
     }
 
     /**
