@@ -29,6 +29,7 @@ jobs:
           --health-retries=10
 
     # Values come from GitHub secrets (Settings -> Secrets and variables -> Actions).
+    #
     # Real environment variables win over .env and phpunit.xml defaults.
     env:
       DB_CONNECTION: mysql
