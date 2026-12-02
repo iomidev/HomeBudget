@@ -16,7 +16,7 @@ final class CreateHouseholdWithOwner
      * Create a user, a household they own with the default categories, and
      * their membership of it.
      *
-     * @param  array{name: string, email: string, password: string}  $input
+     * @param  array{name: string, email: string, password: string, household_name?: string|null}  $input  household_name defaults to "<name>'s household"
      *
      * @throws \Throwable
      */
@@ -32,7 +32,7 @@ final class CreateHouseholdWithOwner
             $user->save();
 
             $household = new Household([
-                'name' => $input['name']."'s household",
+                'name' => $input['household_name'] ?? $input['name']."'s household",
                 'currency' => 'EUR',
             ]);
             $household->owner()->associate($user);
