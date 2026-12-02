@@ -1,0 +1,111 @@
+name: deploy
+
+# Runs only after the "tests" workflow has finished successfully on main
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never run two deployments at the same time
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  PHP_VERSION: "8.5"
+  NODE_VERSION: "22"
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # deploy exactly the commit that was tested
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      # Not using `composer setup` here: it runs migrations against a local DB.
+      - name: Build production release
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          npm ci
+          cp .env.example .env && php artisan key:generate   # only needed for the build (Wayfinder)
+          npm run build
+          # npm run build:ssr   # <- use this instead if you use Inertia SSR
+          rm .env
+          composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+          rm -rf node_modules
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          echo "${{ secrets.SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          cat >> ~/.ssh/config <<EOF
+          Host prod
+            HostName ${{ secrets.SSH_HOST }}
+            User ${{ secrets.SSH_USER }}
+            Port ${{ secrets.SSH_PORT || 22 }}
+            IdentityFile ~/.ssh/id_deploy
+          EOF
+
+      - name: Maintenance mode on
+        # "|| true" so the very first deploy (no artisan yet) doesn't fail
+        run: ssh prod "cd ${{ vars.APP_PATH || secrets.APP_PATH }} && php artisan down --retry=15 || true"
+
+      - name: Upload code
+        run: |
+          rsync -az --delete \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='.env' \
+            --exclude='storage' \
+            --exclude='public/storage' \
+            --exclude='database/*.sqlite' \
+            --exclude='tests' \
+            --exclude='bootstrap/cache/*.php' \
+            ./ prod:${{ vars.APP_PATH || secrets.APP_PATH }}/
+
+      - name: Run migrations & refresh caches
+        run: |
+          ssh prod 'bash -s' <<'EOF'
+          set -euo pipefail
+          cd "${{ vars.APP_PATH || secrets.APP_PATH }}"
+
+          # Always bring the site back up, even if a step below fails
+          trap 'php artisan up' EXIT
+
+          ln -sfn "$PWD/storage/app/public" public/storage
+
+          php artisan migrate --force
+          php artisan optimize          # config, routes, views, events
+
+          # Refresh OPcache + workers
+          sudo systemctl reload php${{ env.PHP_VERSION }}-fpm || true
+          php artisan queue:restart
+          # php artisan inertia:stop-ssr   # if using SSR (supervisor restarts it)
+          EOF
