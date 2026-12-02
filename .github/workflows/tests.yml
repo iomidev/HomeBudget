@@ -30,6 +30,7 @@ jobs:
 
     # Values come from GitHub secrets (Settings -> Secrets and variables -> Actions).
     # Real environment variables win over .env and phpunit.xml defaults.
+    # Use dummy data
     env:
       DB_CONNECTION: mysql
       DB_HOST: 127.0.0.1
