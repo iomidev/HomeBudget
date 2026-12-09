@@ -2,6 +2,7 @@
 
 use App\Actions\Household\DeleteHousehold;
 use App\Enums\UserRole;
+use App\Models\Appointment;
 use App\Models\Category;
 use App\Models\Transfer;
 use App\Models\User;
@@ -69,4 +70,20 @@ it('deletes a household whose members have transfers between them', function () 
 
     $this->assertModelMissing($household);
     $this->assertModelMissing($transfer);
+});
+
+it('deletes the appointments of every member, also of an admin who keeps their account', function () {
+    $owner = User::factory()->create();
+    $household = $owner->currentHousehold();
+    $admin = User::factory()->hasAttached($household)->create(['role' => UserRole::Admin]);
+    $ownersAppointment = Appointment::factory()->ownedBy($owner)->create();
+    $adminsAppointment = Appointment::factory()->ownedBy($admin)->create();
+    $otherHouseholdsAppointment = Appointment::factory()->create();
+
+    app(DeleteHousehold::class)->handle($household);
+
+    $this->assertModelMissing($ownersAppointment);
+    $this->assertModelMissing($adminsAppointment);
+    $this->assertModelExists($admin);
+    $this->assertModelExists($otherHouseholdsAppointment);
 });

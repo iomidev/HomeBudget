@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\BudgetReportController;
 use App\Http\Controllers\CategoryArchiveController;
@@ -29,6 +30,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('budgets', [BudgetController::class, 'update'])->name('budgets.update');
     Route::post('budgets/copy', [BudgetController::class, 'copy'])->name('budgets.copy');
     Route::get('budgets/report', BudgetReportController::class)->name('budgets.report');
+
+    Route::resource('appointments', AppointmentController::class)->except('show');
 });
 
 require __DIR__.'/settings.php';

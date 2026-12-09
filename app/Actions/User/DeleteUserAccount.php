@@ -17,7 +17,8 @@ final class DeleteUserAccount
      * keys restrict deletion. Transactions and transfers they only entered
      * for someone else keep existing with created_by set to null.
      *
-     * Memberships and passkeys go with the user (FK cascade). Sessions have
+     * Memberships, passkeys and the user's own appointments go with the
+     * user (FK cascade). Sessions have
      * no foreign key and password reset tokens are keyed by email, so both
      * are removed here; otherwise the user would stay logged in, or an old
      * set-password link would linger.

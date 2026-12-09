@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Models\Appointment;
 use App\Models\Budget;
 use App\Models\Category;
 use App\Models\Transaction;
@@ -80,7 +81,8 @@ it('shows an empty dashboard instead of an error to a user without a household',
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('summary', null)
-            ->where('budget', null));
+            ->where('budget', null)
+            ->where('appointments', []));
 });
 
 it('lists an over-budget main category, and nothing when every category is within budget', function (int $spent, array $expectedOverBudget) {
@@ -123,4 +125,49 @@ it('never shows another household\'s income, spending, members or budgets', func
                 'totals' => ['budgeted' => 0, 'spent' => 0, 'remaining' => 0],
                 'over_budget' => [],
             ]));
+});
+
+it('shows the household\'s appointments of today and the next 7 days, in start order, with their member', function () {
+    $this->travelTo(now()->setDate(2026, 12, 15)->setTime(15, 0));
+    $owner = User::factory()->create(['name' => 'Anna']);
+    $partner = User::factory()->hasAttached($owner->currentHousehold())->create(['name' => 'Ben', 'role' => UserRole::Member]);
+    $lastDay = Appointment::factory()->ownedBy($owner)->create(['title' => 'Car service', 'starts_at' => '2026-12-22 23:30', 'ends_at' => null]);
+    $earlierToday = Appointment::factory()->ownedBy($partner)->create(['title' => 'Dentist', 'starts_at' => '2026-12-15 09:00']);
+    $allDay = Appointment::factory()->ownedBy($partner)->allDay()->create(['title' => 'School trip', 'starts_at' => '2026-12-17']);
+    Appointment::factory()->ownedBy($owner)->create(['starts_at' => '2026-12-14 23:59', 'ends_at' => null]);
+    Appointment::factory()->ownedBy($owner)->create(['starts_at' => '2026-12-23 00:00', 'ends_at' => null]);
+
+    $this->actingAs($owner)
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('appointments', [
+            ['id' => $earlierToday->id, 'title' => 'Dentist', 'date' => '2026-12-15', 'all_day' => false, 'start_time' => '09:00', 'member' => 'Ben'],
+            ['id' => $allDay->id, 'title' => 'School trip', 'date' => '2026-12-17', 'all_day' => true, 'start_time' => null, 'member' => 'Ben'],
+            ['id' => $lastDay->id, 'title' => 'Car service', 'date' => '2026-12-22', 'all_day' => false, 'start_time' => '23:30', 'member' => 'Anna'],
+        ]));
+});
+
+it('shows at most the next 10 appointments', function () {
+    $this->travelTo(now()->setDate(2026, 12, 15)->setTime(8, 0));
+    $user = User::factory()->create();
+    $appointments = collect(range(1, 11))->map(fn (int $hour) => Appointment::factory()->ownedBy($user)->create([
+        'starts_at' => sprintf('2026-12-16 %02d:00', $hour + 6),
+        'ends_at' => null,
+    ]));
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('appointments', 10)
+            ->where('appointments.0.id', $appointments->first()->id)
+            ->where('appointments.9.id', $appointments[9]->id));
+});
+
+it('never shows another household\'s appointments', function () {
+    $this->travelTo(now()->setDate(2026, 12, 15));
+    $user = User::factory()->create();
+    Appointment::factory()->create(['starts_at' => '2026-12-16 09:00']);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('appointments', []));
 });
