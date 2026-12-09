@@ -15,7 +15,7 @@ function memberOf(Household $household, UserRole $role = UserRole::Member): User
 }
 
 describe('view', function () {
-    test('the owner and members of the household may view it', function () {
+    it('lets the owner and members of the household view it', function () {
         $owner = User::factory()->create();
         $household = $owner->ownedHouseholds()->sole();
 
@@ -23,7 +23,7 @@ describe('view', function () {
             ->and(memberOf($household)->can('view', $household))->toBeTrue();
     });
 
-    test('a user from another household may not view it', function () {
+    it('does not let a user from another household view it', function () {
         $household = User::factory()->create()->ownedHouseholds()->sole();
 
         expect(User::factory()->create()->can('view', $household))->toBeFalse();
@@ -31,19 +31,19 @@ describe('view', function () {
 });
 
 describe('update and manageMembers', function () {
-    test('the owner may update the household and manage its members', function (string $ability) {
+    it('lets the owner update the household and manage its members', function (string $ability) {
         $owner = User::factory()->create();
 
         expect($owner->can($ability, $owner->ownedHouseholds()->sole()))->toBeTrue();
     })->with(['update', 'manageMembers']);
 
-    test('a member who does not own the household may not', function (string $ability) {
+    it('does not let a member who does not own the household do so', function (string $ability) {
         $household = User::factory()->create()->ownedHouseholds()->sole();
 
         expect(memberOf($household)->can($ability, $household))->toBeFalse();
     })->with(['update', 'manageMembers']);
 
-    test('a user from another household may not', function (string $ability) {
+    it('does not let a user from another household do so', function (string $ability) {
         $household = User::factory()->create()->ownedHouseholds()->sole();
 
         expect(User::factory()->create()->can($ability, $household))->toBeFalse();
@@ -51,33 +51,33 @@ describe('update and manageMembers', function () {
 });
 
 describe('delete', function () {
-    test('the owner may delete the household they own', function () {
+    it('lets the owner delete the household they own', function () {
         $owner = User::factory()->create(['role' => UserRole::Owner]);
 
         expect($owner->can('delete', $owner->ownedHouseholds()->sole()))->toBeTrue();
     });
 
-    test('a member of the household may not delete it', function () {
+    it('does not let a member of the household delete it', function () {
         $household = User::factory()->create()->ownedHouseholds()->sole();
 
         expect(memberOf($household)->can('delete', $household))->toBeFalse();
     });
 
-    test('the owner of another household may not delete it', function () {
+    it('does not let the owner of another household delete it', function () {
         $household = User::factory()->create()->ownedHouseholds()->sole();
         $otherOwner = User::factory()->create(['role' => UserRole::Owner]);
 
         expect($otherOwner->can('delete', $household))->toBeFalse();
     });
 
-    test('a user referenced as owner but whose role is member may not delete it', function () {
+    it('does not let a user referenced as owner but whose role is member delete it', function () {
         $user = User::factory()->create(['role' => UserRole::Member]);
 
         expect($user->can('delete', $user->ownedHouseholds()->sole()))->toBeFalse();
     });
 });
 
-test('a global admin may do anything with a household they do not belong to', function (string $ability) {
+it('lets a global admin do anything with a household they do not belong to', function (string $ability) {
     $household = User::factory()->create()->ownedHouseholds()->sole();
     $admin = User::factory()->create(['role' => UserRole::Admin]);
 

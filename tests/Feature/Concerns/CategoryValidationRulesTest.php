@@ -24,7 +24,7 @@ function categoryErrors(Household $household, array $data, ?Category $category =
 }
 
 describe('creating', function () {
-    test('a main category and a subcategory of the same type are valid', function () {
+    it('accepts a main category and a subcategory of the same type', function () {
         $household = Household::factory()->create();
         $food = Category::factory()->for($household)->create();
 
@@ -32,7 +32,7 @@ describe('creating', function () {
             ->and(categoryErrors($household, ['name' => 'Groceries', 'type' => 'expense', 'parent_id' => $food->id])->all())->toBe([]);
     });
 
-    test('a subcategory cannot be used as a parent, so there are at most two levels', function () {
+    it('rejects a subcategory as a parent, so there are at most two levels', function () {
         $household = Household::factory()->create();
         $groceries = Category::factory()->childOf(Category::factory()->for($household)->create())->create();
 
@@ -40,7 +40,7 @@ describe('creating', function () {
             ->toBe(['parent_id']);
     });
 
-    test('a subcategory must have the same type as its parent', function () {
+    it('requires a subcategory to have the same type as its parent', function () {
         $household = Household::factory()->create();
         $food = Category::factory()->for($household)->create();
 
@@ -48,7 +48,7 @@ describe('creating', function () {
             ->toBe('A subcategory must have the same type as its main category.');
     });
 
-    test('a parent from another household is rejected', function () {
+    it('rejects a parent from another household', function () {
         $household = Household::factory()->create();
         $foreignFood = Category::factory()->create();
 
@@ -56,21 +56,21 @@ describe('creating', function () {
             ->toBe(['parent_id']);
     });
 
-    test('main category names are unique within the household, case-insensitively', function () {
+    it('requires main category names to be unique within the household, case-insensitively', function () {
         $household = Household::factory()->create();
         Category::factory()->for($household)->create(['name' => 'Food']);
 
         expect(categoryErrors($household, ['name' => 'food', 'type' => 'expense'])->keys())->toBe(['name']);
     });
 
-    test('a main category may reuse a name from another household', function () {
+    it('lets a main category reuse a name from another household', function () {
         $household = Household::factory()->create();
         Category::factory()->create(['name' => 'Food']);
 
         expect(categoryErrors($household, ['name' => 'Food', 'type' => 'expense'])->all())->toBe([]);
     });
 
-    test('subcategory names are unique per parent but may repeat under another parent', function () {
+    it('requires subcategory names to be unique per parent but lets them repeat under another parent', function () {
         $household = Household::factory()->create();
         $food = Category::factory()->for($household)->create();
         $holiday = Category::factory()->for($household)->create();
@@ -80,7 +80,7 @@ describe('creating', function () {
             ->and(categoryErrors($household, ['name' => 'Restaurants', 'type' => 'expense', 'parent_id' => $holiday->id])->all())->toBe([]);
     });
 
-    test('name and type are required and the type must be income or expense', function () {
+    it('requires name and type, and the type to be income or expense', function () {
         $household = Household::factory()->create();
 
         expect(categoryErrors($household, ['name' => '', 'type' => 'savings'])->keys())->toBe(['name', 'type']);
@@ -88,20 +88,20 @@ describe('creating', function () {
 });
 
 describe('updating', function () {
-    test('a category may keep its own name', function () {
+    it('lets a category keep its own name', function () {
         $food = Category::factory()->create(['name' => 'Food']);
 
         expect(categoryErrors($food->household, ['name' => 'Food', 'type' => 'expense'], $food)->all())->toBe([]);
     });
 
-    test('a category cannot be its own parent', function () {
+    it('rejects a category as its own parent', function () {
         $food = Category::factory()->create();
 
         expect(categoryErrors($food->household, ['name' => $food->name, 'type' => 'expense', 'parent_id' => $food->id], $food)->first('parent_id'))
             ->toBe('A category cannot be its own parent.');
     });
 
-    test('a category with subcategories cannot become a subcategory', function () {
+    it('does not let a category with subcategories become a subcategory', function () {
         $food = Category::factory()->create();
         Category::factory()->childOf($food)->create();
         $holiday = Category::factory()->for($food->household)->create();
@@ -110,7 +110,7 @@ describe('updating', function () {
             ->toBe('A category with subcategories cannot become a subcategory.');
     });
 
-    test('a category with subcategories cannot change its type', function () {
+    it('does not let a category with subcategories change its type', function () {
         $food = Category::factory()->create();
         Category::factory()->childOf($food)->create();
 
@@ -118,7 +118,7 @@ describe('updating', function () {
             ->toBe('The type of a category with subcategories cannot be changed.');
     });
 
-    test('a category without subcategories may change its type', function () {
+    it('lets a category without subcategories change its type', function () {
         $food = Category::factory()->create();
 
         expect(categoryErrors($food->household, ['name' => $food->name, 'type' => 'income'], $food)->all())->toBe([]);

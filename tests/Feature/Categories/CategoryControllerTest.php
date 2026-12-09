@@ -7,12 +7,12 @@ use App\Models\Transaction;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('guests are redirected to the login page', function (string $routeName) {
+it('redirects guests to the login page', function (string $routeName) {
     $this->get(route($routeName))->assertRedirect(route('login'));
 })->with(['categories.index', 'categories.create']);
 
 describe('index', function () {
-    test('lists main categories with their subcategories beneath, alphabetically', function () {
+    it('lists main categories with their subcategories beneath, alphabetically', function () {
         $user = User::factory()->create();
         $household = $user->currentHousehold();
         $food = Category::factory()->for($household)->create(['name' => 'Food']);
@@ -36,7 +36,7 @@ describe('index', function () {
                 ->where('canCreate', true));
     });
 
-    test('does not list categories of other households', function () {
+    it('does not list categories of other households', function () {
         $user = User::factory()->create();
         Category::factory()->create();
 
@@ -45,7 +45,7 @@ describe('index', function () {
             ->assertInertia(fn (Assert $page) => $page->has('categories', 0));
     });
 
-    test('a user without a household gets 403', function () {
+    it('returns 403 for a user without a household', function () {
         $user = User::factory()->create();
         $user->households()->detach();
 
@@ -54,7 +54,7 @@ describe('index', function () {
 });
 
 describe('create and store', function () {
-    test('the form offers only active main categories of the household as parents', function () {
+    it('offers only active main categories of the household as parents in the form', function () {
         $user = User::factory()->create();
         $food = Category::factory()->for($user->currentHousehold())->create(['name' => 'Food']);
         Category::factory()->childOf($food)->create();
@@ -69,7 +69,7 @@ describe('create and store', function () {
                 ->where('parents', [['id' => $food->id, 'name' => 'Food', 'type' => 'expense']]));
     });
 
-    test('a member stores a subcategory in their household', function () {
+    it('lets a member store a subcategory in their household', function () {
         $owner = User::factory()->create();
         $member = User::factory()->hasAttached($owner->currentHousehold())->create(['role' => UserRole::Member]);
         $food = Category::factory()->for($owner->currentHousehold())->create();
@@ -85,7 +85,7 @@ describe('create and store', function () {
             ->and($groceries->parent_id)->toBe($food->id);
     });
 
-    test('a parent from another household is rejected', function () {
+    it('rejects a parent from another household', function () {
         $user = User::factory()->create();
         $foreignFood = Category::factory()->create();
 
@@ -96,7 +96,7 @@ describe('create and store', function () {
         $this->assertDatabaseMissing('categories', ['name' => 'Groceries']);
     });
 
-    test('the category rules are applied', function () {
+    it('applies the category rules', function () {
         $user = User::factory()->create();
         $food = Category::factory()->for($user->currentHousehold())->create(['name' => 'Food']);
 
@@ -105,7 +105,7 @@ describe('create and store', function () {
             ->assertSessionHasErrors('parent_id');
     });
 
-    test('a user without a household gets 403', function () {
+    it('returns 403 for a user without a household', function () {
         $user = User::factory()->create();
         $user->households()->detach();
 
@@ -116,7 +116,7 @@ describe('create and store', function () {
 });
 
 describe('edit and update', function () {
-    test('the edit form offers other main categories as parents, not the category itself', function () {
+    it('offers other main categories as parents in the edit form, not the category itself', function () {
         $user = User::factory()->create();
         $food = Category::factory()->for($user->currentHousehold())->create(['name' => 'Food']);
         $holiday = Category::factory()->for($user->currentHousehold())->create(['name' => 'Holiday']);
@@ -131,7 +131,7 @@ describe('edit and update', function () {
                 ->where('parents', [['id' => $holiday->id, 'name' => 'Holiday', 'type' => 'expense']]));
     });
 
-    test('a member updates a category of their household', function () {
+    it('lets a member update a category of their household', function () {
         $user = User::factory()->create();
         $snacks = Category::factory()->for($user->currentHousehold())->create(['name' => 'Snacks']);
 
@@ -144,7 +144,7 @@ describe('edit and update', function () {
             ->and($snacks->fresh()->type)->toBe(CategoryType::Income);
     });
 
-    test('a category of another household gets 403 for edit and update', function () {
+    it('returns 403 for editing and updating a category of another household', function () {
         $user = User::factory()->create();
         $foreign = Category::factory()->create(['name' => 'Theirs']);
 
@@ -158,7 +158,7 @@ describe('edit and update', function () {
 });
 
 describe('destroy', function () {
-    test('a member deletes a category without subcategories', function () {
+    it('lets a member delete a category without subcategories', function () {
         $user = User::factory()->create();
         $category = Category::factory()->for($user->currentHousehold())->create();
 
@@ -169,7 +169,7 @@ describe('destroy', function () {
         $this->assertModelMissing($category);
     });
 
-    test('a main category with subcategories gets 403', function () {
+    it('returns 403 for a main category with subcategories', function () {
         $user = User::factory()->create();
         $food = Category::factory()->for($user->currentHousehold())->create();
         Category::factory()->childOf($food)->create();
@@ -179,7 +179,7 @@ describe('destroy', function () {
         $this->assertModelExists($food);
     });
 
-    test('a category used by transactions gets 403 and is offered for archiving instead', function () {
+    it('returns 403 for a category used by transactions and offers archiving instead', function () {
         $user = User::factory()->create();
         $supermarket = Category::factory()->for($user->currentHousehold())->create(['name' => 'Supermarket']);
         Transaction::factory()->for($user)->for($supermarket)->create();
@@ -194,7 +194,7 @@ describe('destroy', function () {
                 ->where('categories.0.can_update', true));
     });
 
-    test('a subcategory used by transactions is not deletable on the list', function () {
+    it('does not offer delete on the list for a subcategory used by transactions', function () {
         $user = User::factory()->create();
         $food = Category::factory()->for($user->currentHousehold())->create();
         $groceries = Category::factory()->childOf($food)->create();
@@ -205,7 +205,7 @@ describe('destroy', function () {
             ->assertInertia(fn (Assert $page) => $page->where('categories.0.children.0.can_delete', false));
     });
 
-    test('a global admin gets 403 instead of a server error for a used category', function () {
+    it('returns 403 instead of a server error when a global admin deletes a used category', function () {
         $owner = User::factory()->create();
         $supermarket = Category::factory()->for($owner->currentHousehold())->create();
         Transaction::factory()->for($owner)->for($supermarket)->create();
@@ -216,7 +216,7 @@ describe('destroy', function () {
         $this->assertModelExists($supermarket);
     });
 
-    test('a category of another household gets 403', function () {
+    it('returns 403 for a category of another household', function () {
         $user = User::factory()->create();
         $foreign = Category::factory()->create();
 

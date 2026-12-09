@@ -10,7 +10,7 @@ beforeEach(function () {
     $this->skipUnlessFortifyHas(Features::emailVerification());
 });
 
-test('email verification screen can be rendered', function () {
+it('renders the email verification screen', function () {
     $user = User::factory()->unverified()->create();
 
     $response = $this->actingAs($user)->get(route('verification.notice'));
@@ -18,7 +18,7 @@ test('email verification screen can be rendered', function () {
     $response->assertOk();
 });
 
-test('unverified users are redirected to the email verification prompt', function () {
+it('redirects unverified users to the email verification prompt', function () {
     $user = User::factory()->unverified()->create();
 
     $response = $this->actingAs($user)->get(route('appearance.edit'));
@@ -26,7 +26,7 @@ test('unverified users are redirected to the email verification prompt', functio
     $response->assertRedirect(route('verification.notice'));
 });
 
-test('email can be verified', function () {
+it('verifies the email', function () {
     $user = User::factory()->unverified()->create();
 
     Event::fake();
@@ -45,7 +45,7 @@ test('email can be verified', function () {
     $response->assertRedirect(route('dashboard', absolute: false).'?verified=1');
 });
 
-test('email is not verified with invalid hash', function () {
+it('does not verify the email with an invalid hash', function () {
     $user = User::factory()->unverified()->create();
 
     Event::fake();
@@ -62,7 +62,7 @@ test('email is not verified with invalid hash', function () {
     expect($user->fresh()->hasVerifiedEmail())->toBeFalse();
 });
 
-test('email is not verified with invalid user id', function () {
+it('does not verify the email with an invalid user id', function () {
     $user = User::factory()->unverified()->create();
 
     Event::fake();
@@ -79,7 +79,7 @@ test('email is not verified with invalid user id', function () {
     expect($user->fresh()->hasVerifiedEmail())->toBeFalse();
 });
 
-test('verified user is redirected to dashboard from verification prompt', function () {
+it('redirects a verified user from the verification prompt to the dashboard', function () {
     $user = User::factory()->create();
 
     Event::fake();
@@ -90,7 +90,7 @@ test('verified user is redirected to dashboard from verification prompt', functi
     $response->assertRedirect(route('dashboard', absolute: false));
 });
 
-test('already verified user visiting verification link is redirected without firing event again', function () {
+it('redirects an already verified user visiting the verification link without firing the event again', function () {
     $user = User::factory()->create();
 
     Event::fake();

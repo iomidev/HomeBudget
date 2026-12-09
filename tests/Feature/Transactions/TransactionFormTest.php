@@ -24,12 +24,12 @@ function transactionInput(User $user, Category $category, array $overrides = [])
     ];
 }
 
-test('guests are redirected to the login page', function () {
+it('redirects guests to the login page', function () {
     $this->get(route('transactions.create'))->assertRedirect(route('login'));
 });
 
 describe('create and store', function () {
-    test('the form offers the members and only active categories, with today and the current user as defaults', function () {
+    it('offers the members and only active categories in the form, with today and the current user as defaults', function () {
         $this->travelTo(now()->setDate(2026, 11, 28));
         $owner = User::factory()->create(['name' => 'Anna']);
         $household = $owner->currentHousehold();
@@ -53,7 +53,7 @@ describe('create and store', function () {
                 ->where('currency', 'EUR'));
     });
 
-    test('a member records an expense for another member, stored negative and entered by them', function () {
+    it('lets a member record an expense for another member, stored negative and entered by them', function () {
         $owner = User::factory()->create();
         $partner = User::factory()->hasAttached($owner->currentHousehold())->create(['role' => UserRole::Member]);
         $supermarket = Category::factory()->for($owner->currentHousehold())->create();
@@ -71,7 +71,7 @@ describe('create and store', function () {
             ->and($transaction->amount)->toBe(-4250);
     });
 
-    test('a refund on an expense category is stored positive', function () {
+    it('stores a refund on an expense category as positive', function () {
         $user = User::factory()->create();
         $supermarket = Category::factory()->for($user->currentHousehold())->create();
 
@@ -82,7 +82,7 @@ describe('create and store', function () {
         expect(Transaction::sole()->amount)->toBe(4250);
     });
 
-    test('a member or category of another household is rejected', function (string $field) {
+    it('rejects a member or category of another household', function (string $field) {
         $user = User::factory()->create();
         $category = Category::factory()->for($user->currentHousehold())->create();
         $foreign = $field === 'user_id' ? User::factory()->create()->id : Category::factory()->create()->id;
@@ -94,7 +94,7 @@ describe('create and store', function () {
         expect(Transaction::count())->toBe(0);
     })->with(['user_id', 'category_id']);
 
-    test('an archived category cannot be used for a new transaction', function () {
+    it('does not allow an archived category for a new transaction', function () {
         $user = User::factory()->create();
         $archived = Category::factory()->for($user->currentHousehold())->create(['archived_at' => now()]);
 
@@ -103,7 +103,7 @@ describe('create and store', function () {
             ->assertSessionHasErrors('category_id');
     });
 
-    test('the input is validated', function (array $overrides, string $field) {
+    it('validates the input', function (array $overrides, string $field) {
         $user = User::factory()->create();
         $category = Category::factory()->for($user->currentHousehold())->create();
 
@@ -120,7 +120,7 @@ describe('create and store', function () {
         'description too long' => [['description' => str_repeat('a', 256)], 'description'],
     ]);
 
-    test('a user without a household gets 403', function () {
+    it('returns 403 for a user without a household', function () {
         $user = User::factory()->create();
         $user->households()->detach();
 
@@ -129,7 +129,7 @@ describe('create and store', function () {
 });
 
 describe('edit and update', function () {
-    test('the edit form shows the positive amount, the refund flag and the archived current category', function () {
+    it('shows the positive amount, the refund flag and the archived current category in the edit form', function () {
         $user = User::factory()->create();
         $old = Category::factory()->for($user->currentHousehold())->create(['name' => 'Old', 'archived_at' => now()]);
         $active = Category::factory()->for($user->currentHousehold())->create(['name' => 'Active']);
@@ -149,7 +149,7 @@ describe('edit and update', function () {
                 ]));
     });
 
-    test('a member updates a transaction and may keep its archived category', function () {
+    it('lets a member update a transaction and keep its archived category', function () {
         $user = User::factory()->create();
         $old = Category::factory()->for($user->currentHousehold())->create();
         $transaction = Transaction::factory()->for($user)->for($old)->create(['amount' => -1000]);
@@ -163,7 +163,7 @@ describe('edit and update', function () {
         expect($transaction->fresh()->amount)->toBe(-2000);
     });
 
-    test('a transaction of another household gets 403 for edit and update', function () {
+    it('returns 403 for editing and updating a transaction of another household', function () {
         $user = User::factory()->create();
         $foreign = Transaction::factory()->create(['amount' => -1000]);
 

@@ -5,7 +5,7 @@ use App\Models\Category;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('a member archives a category of their household', function () {
+it('lets a member archive a category of their household', function () {
     $owner = User::factory()->create();
     $member = User::factory()->hasAttached($owner->currentHousehold())->create(['role' => UserRole::Member]);
     $category = Category::factory()->for($owner->currentHousehold())->create();
@@ -17,7 +17,7 @@ test('a member archives a category of their household', function () {
     expect($category->fresh()->archived_at)->not->toBeNull();
 });
 
-test('a member unarchives a category of their household', function () {
+it('lets a member unarchive a category of their household', function () {
     $user = User::factory()->create();
     $category = Category::factory()->for($user->currentHousehold())->create(['archived_at' => now()]);
 
@@ -28,7 +28,7 @@ test('a member unarchives a category of their household', function () {
     expect($category->fresh()->archived_at)->toBeNull();
 });
 
-test('a subcategory of an archived main category cannot be unarchived', function () {
+it('does not unarchive a subcategory of an archived main category', function () {
     $user = User::factory()->create();
     $food = Category::factory()->for($user->currentHousehold())->create(['archived_at' => now()]);
     $groceries = Category::factory()->childOf($food)->create(['archived_at' => now()]);
@@ -40,7 +40,7 @@ test('a subcategory of an archived main category cannot be unarchived', function
     expect($groceries->fresh()->archived_at)->not->toBeNull();
 });
 
-test('a category of another household gets 403 for archive and unarchive', function () {
+it('returns 403 for archiving and unarchiving a category of another household', function () {
     $user = User::factory()->create();
     $active = Category::factory()->create();
     $archived = Category::factory()->create(['archived_at' => now()]);
@@ -52,7 +52,7 @@ test('a category of another household gets 403 for archive and unarchive', funct
         ->and($archived->fresh()->archived_at)->not->toBeNull();
 });
 
-test('archived categories stay on the list but are no longer offered as parents', function () {
+it('keeps archived categories on the list but no longer offers them as parents', function () {
     $user = User::factory()->create();
     $food = Category::factory()->for($user->currentHousehold())->create(['name' => 'Food']);
     $this->actingAs($user)->post(route('categories.archive', $food));

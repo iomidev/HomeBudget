@@ -4,7 +4,7 @@ use App\Enums\UserRole;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('the owner can delete their household and is logged out', function () {
+it('lets the owner delete their household and logs them out', function () {
     $owner = User::factory()->create(['role' => UserRole::Owner]);
     $household = $owner->ownedHouseholds()->sole();
 
@@ -18,7 +18,7 @@ test('the owner can delete their household and is logged out', function () {
     $this->assertModelMissing($owner);
 });
 
-test('an admin can delete any household and stays logged in', function () {
+it('lets an admin delete any household and keeps them logged in', function () {
     $household = User::factory()->create()->ownedHouseholds()->sole();
     $admin = User::factory()->create(['role' => UserRole::Admin]);
 
@@ -31,7 +31,7 @@ test('an admin can delete any household and stays logged in', function () {
     $this->assertModelMissing($household);
 });
 
-test('a member of the household gets 403', function () {
+it('returns 403 for a member of the household', function () {
     $household = User::factory()->create()->ownedHouseholds()->sole();
     $member = User::factory()->hasAttached($household)->create(['role' => UserRole::Member]);
 
@@ -42,7 +42,7 @@ test('a member of the household gets 403', function () {
     $this->assertModelExists($household);
 });
 
-test('the owner of another household gets 403', function () {
+it('returns 403 for the owner of another household', function () {
     $household = User::factory()->create()->ownedHouseholds()->sole();
     $otherOwner = User::factory()->create(['role' => UserRole::Owner]);
 
@@ -53,7 +53,7 @@ test('the owner of another household gets 403', function () {
     $this->assertModelExists($household);
 });
 
-test('the correct password is required', function () {
+it('requires the correct password', function () {
     $owner = User::factory()->create(['role' => UserRole::Owner]);
     $household = $owner->ownedHouseholds()->sole();
 
@@ -65,7 +65,7 @@ test('the correct password is required', function () {
     $this->assertAuthenticatedAs($owner);
 });
 
-test('the page shows the delete section only to those who may delete the household', function (UserRole $role, bool $isOwner, bool $canDelete) {
+it('shows the delete section only to those who may delete the household', function (UserRole $role, bool $isOwner, bool $canDelete) {
     $household = User::factory()->create(['role' => UserRole::Owner])->ownedHouseholds()->sole();
     $user = $isOwner
         ? $household->owner

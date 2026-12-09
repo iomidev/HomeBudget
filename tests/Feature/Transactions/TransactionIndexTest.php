@@ -10,11 +10,11 @@ beforeEach(function () {
     $this->travelTo(now()->setDate(2026, 11, 15));
 });
 
-test('guests are redirected to the login page', function () {
+it('redirects guests to the login page', function () {
     $this->get(route('transactions.index'))->assertRedirect(route('login'));
 });
 
-test('lists the current month by default, newest first, with category, member and signed amount', function () {
+it('lists the current month by default, newest first, with category, member and signed amount', function () {
     $user = User::factory()->create(['name' => 'Anna']);
     $food = Category::factory()->for($user->currentHousehold())->create(['name' => 'Food']);
     $groceries = Category::factory()->childOf($food)->create(['name' => 'Groceries']);
@@ -45,7 +45,7 @@ test('lists the current month by default, newest first, with category, member an
             ]));
 });
 
-test('orders transactions of the same day by newest entry first', function () {
+it('orders transactions of the same day by newest entry first', function () {
     $user = User::factory()->create();
     $category = Category::factory()->for($user->currentHousehold())->create();
     $first = Transaction::factory()->for($user)->for($category)->create(['date' => '2026-11-10']);
@@ -58,7 +58,7 @@ test('orders transactions of the same day by newest entry first', function () {
             ->where('transactions.data.1.id', $first->id));
 });
 
-test('filters by month', function () {
+it('filters by month', function () {
     $user = User::factory()->create();
     $category = Category::factory()->for($user->currentHousehold())->create();
     $october = Transaction::factory()->for($user)->for($category)->create(['date' => '2026-10-31']);
@@ -72,7 +72,7 @@ test('filters by month', function () {
             ->where('transactions.data.0.id', $october->id));
 });
 
-test('filters by member', function () {
+it('filters by member', function () {
     $owner = User::factory()->create();
     $partner = User::factory()->hasAttached($owner->currentHousehold())->create(['role' => UserRole::Member]);
     $category = Category::factory()->for($owner->currentHousehold())->create();
@@ -86,7 +86,7 @@ test('filters by member', function () {
             ->where('transactions.data.0.id', $partners->id));
 });
 
-test('filtering by a main category includes its subcategories', function () {
+it('includes subcategories when filtering by a main category', function () {
     $user = User::factory()->create();
     $household = $user->currentHousehold();
     $food = Category::factory()->for($household)->create();
@@ -110,7 +110,7 @@ test('filtering by a main category includes its subcategories', function () {
             ->where('transactions.data.0.id', $onGroceries->id));
 });
 
-test('paginates 25 per page and keeps the filters in the page links', function () {
+it('paginates 25 per page and keeps the filters in the page links', function () {
     $user = User::factory()->create();
     $category = Category::factory()->for($user->currentHousehold())->create();
     Transaction::factory()->count(26)->for($user)->for($category)->create(['date' => '2026-11-05']);
@@ -123,7 +123,7 @@ test('paginates 25 per page and keeps the filters in the page links', function (
             ->where('transactions.links.1.url', fn (string $url) => str_contains($url, 'month=2026-11')));
 });
 
-test('offers the household members and categories, including archived ones, as filter options', function () {
+it('offers the household members and categories, including archived ones, as filter options', function () {
     $owner = User::factory()->create(['name' => 'Anna']);
     $household = $owner->currentHousehold();
     $partner = User::factory()->hasAttached($household)->create(['name' => 'Ben', 'role' => UserRole::Member]);
@@ -144,7 +144,7 @@ test('offers the household members and categories, including archived ones, as f
             ]]));
 });
 
-test('never lists transactions of another household', function () {
+it('never lists transactions of another household', function () {
     $user = User::factory()->create();
     Transaction::factory()->create(['date' => '2026-11-05']);
 
@@ -153,7 +153,7 @@ test('never lists transactions of another household', function () {
         ->assertInertia(fn (Assert $page) => $page->has('transactions.data', 0));
 });
 
-test('rejects a member or category of another household and an invalid month', function (string $filter, Closure $value) {
+it('rejects a member or category of another household and an invalid month', function (string $filter, Closure $value) {
     $user = User::factory()->create();
 
     $this->actingAs($user)
@@ -165,7 +165,7 @@ test('rejects a member or category of another household and an invalid month', f
     'invalid month' => ['month', fn () => '2026-13'],
 ]);
 
-test('a user without a household gets 403', function () {
+it('returns 403 for a user without a household', function () {
     $user = User::factory()->create();
     $user->households()->detach();
 

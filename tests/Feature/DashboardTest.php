@@ -7,12 +7,12 @@ use App\Models\Transaction;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('guests are redirected to the login page', function () {
+it('redirects guests to the login page', function () {
     $response = $this->get(route('dashboard'));
     $response->assertRedirect(route('login'));
 });
 
-test('authenticated users can visit the dashboard', function () {
+it('lets authenticated users visit the dashboard', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
 
@@ -20,7 +20,7 @@ test('authenticated users can visit the dashboard', function () {
     $response->assertOk();
 });
 
-test('the authenticated user\'s household is shared with the page', function () {
+it('shares the authenticated user\'s household with the page', function () {
     $user = User::factory()->create();
     $household = $user->households()->sole();
 
@@ -35,7 +35,7 @@ test('the authenticated user\'s household is shared with the page', function () 
             ]));
 });
 
-test('shows this month\'s income, spending per member and budget status with over-budget categories', function () {
+it('shows this month\'s income, spending per member and budget status with over-budget categories', function () {
     $this->travelTo(now()->setDate(2026, 12, 15));
     $owner = User::factory()->create(['name' => 'Anna']);
     $household = $owner->currentHousehold();
@@ -71,7 +71,7 @@ test('shows this month\'s income, spending per member and budget status with ove
             ]));
 });
 
-test('a user without a household sees an empty dashboard instead of an error', function () {
+it('shows an empty dashboard instead of an error to a user without a household', function () {
     $user = User::factory()->create(['role' => UserRole::Admin]);
     $user->households()->detach();
 
@@ -83,7 +83,7 @@ test('a user without a household sees an empty dashboard instead of an error', f
             ->where('budget', null));
 });
 
-test('lists an over-budget main category, and nothing when every category is within budget', function (int $spent, array $expectedOverBudget) {
+it('lists an over-budget main category, and nothing when every category is within budget', function (int $spent, array $expectedOverBudget) {
     $this->travelTo(now()->setDate(2026, 12, 15));
     $user = User::factory()->create();
     $rent = Category::factory()->for($user->currentHousehold())->create(['name' => 'Rent']);
@@ -101,7 +101,7 @@ test('lists an over-budget main category, and nothing when every category is wit
     'exactly on budget' => [90000, []],
 ]);
 
-test('never shows another household\'s income, spending, members or budgets', function () {
+it('never shows another household\'s income, spending, members or budgets', function () {
     $this->travelTo(now()->setDate(2026, 12, 15));
     $user = User::factory()->create(['name' => 'Anna']);
     $stranger = User::factory()->create();
