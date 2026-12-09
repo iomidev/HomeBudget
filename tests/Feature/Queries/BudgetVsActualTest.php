@@ -116,6 +116,38 @@ it('shows active categories without data, and archived ones only when they have 
         ->and($lines[1]['archived'])->toBeTrue();
 });
 
+it('hides an unused archived subcategory under an active main category', function () {
+    $food = Category::factory()->for($this->household)->create(['name' => 'Food']);
+    Category::factory()->childOf($food)->create(['name' => 'Old', 'archived_at' => now()]);
+    $groceries = Category::factory()->childOf($food)->create(['name' => 'Groceries']);
+
+    $lines = app(BudgetVsActual::class)->forMonth($this->household, $this->december);
+
+    expect(array_column($lines[0]['children'], 'id'))->toBe([$groceries->id]);
+});
+
+it('keeps an unused archived main category when one of its subcategories has spending', function () {
+    $food = Category::factory()->for($this->household)->create(['name' => 'Food', 'archived_at' => now()]);
+    $groceries = Category::factory()->childOf($food)->create(['name' => 'Groceries', 'archived_at' => now()]);
+    spend($this->user, $groceries, -700);
+
+    $lines = app(BudgetVsActual::class)->forMonth($this->household, $this->december);
+
+    expect($lines)->toHaveCount(1)
+        ->and($lines[0])->toMatchArray(['id' => $food->id, 'archived' => true, 'spent' => 0, 'spent_total' => 700]);
+});
+
+it('counts the whole month when given a date in the middle of it', function () {
+    $supermarket = Category::factory()->for($this->household)->create();
+    budgetDecember($supermarket, 10000);
+    spend($this->user, $supermarket, -1000, '2026-12-01');
+    spend($this->user, $supermarket, -2000, '2026-12-31');
+
+    $line = app(BudgetVsActual::class)->forMonth($this->household, CarbonImmutable::parse('2026-12-20'))[0];
+
+    expect($line)->toMatchArray(['budget' => 10000, 'spent_total' => 3000]);
+});
+
 describe('totals', function () {
     it('counts a main category\'s budget, not its subcategories\' budgets as well', function () {
         $food = Category::factory()->for($this->household)->create();

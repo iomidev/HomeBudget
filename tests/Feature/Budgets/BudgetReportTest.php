@@ -73,7 +73,7 @@ test('never includes another household\'s budgets or spending', function () {
 test('rejects an invalid month', function () {
     $this->actingAs($this->user)
         ->get(route('budgets.report', ['month' => '2026-13']))
-        ->assertSessionHasErrors('month');
+        ->assertSessionHasErrors(['month' => 'The month field must match the format Y-m.']);
 });
 
 test('a user without a household gets 403', function () {

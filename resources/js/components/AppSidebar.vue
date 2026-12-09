@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import {
     ArrowLeftRight,
     BookOpen,
@@ -10,6 +10,7 @@ import {
     PiggyBank,
     Tags,
 } from '@lucide/vue';
+import { onUnmounted } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -22,6 +23,7 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    useSidebar,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import {
@@ -78,6 +80,16 @@ const footerNavItems: NavItem[] = [
         icon: BookOpen,
     },
 ];
+
+const { isMobile, setOpenMobile } = useSidebar();
+
+const removeNavigateListener = router.on('navigate', () => {
+    if (isMobile.value) {
+        setOpenMobile(false);
+    }
+});
+
+onUnmounted(removeNavigateListener);
 </script>
 
 <template>

@@ -82,3 +82,45 @@ test('a user without a household sees an empty dashboard instead of an error', f
             ->where('summary', null)
             ->where('budget', null));
 });
+
+test('lists an over-budget main category, and nothing when every category is within budget', function (int $spent, array $expectedOverBudget) {
+    $this->travelTo(now()->setDate(2026, 12, 15));
+    $user = User::factory()->create();
+    $rent = Category::factory()->for($user->currentHousehold())->create(['name' => 'Rent']);
+    Budget::factory()->for($rent)->create(['household_id' => $rent->household_id, 'month' => '2026-12-01', 'amount' => 90000]);
+    Transaction::factory()->for($user)->for($rent)->create(['date' => '2026-12-01', 'amount' => -$spent]);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('budget.over_budget', array_map(
+            fn (array $line) => ['id' => $rent->id, ...$line],
+            $expectedOverBudget,
+        )));
+})->with([
+    'over budget' => [95000, [['name' => 'Rent', 'over' => 5000]]],
+    'exactly on budget' => [90000, []],
+]);
+
+test('never shows another household\'s income, spending, members or budgets', function () {
+    $this->travelTo(now()->setDate(2026, 12, 15));
+    $user = User::factory()->create(['name' => 'Anna']);
+    $stranger = User::factory()->create();
+    $strangersCategory = Category::factory()->for($stranger->currentHousehold())->create();
+    Budget::factory()->for($strangersCategory)->create(['household_id' => $strangersCategory->household_id, 'month' => '2026-12-01', 'amount' => 1000]);
+    Transaction::factory()->for($stranger)->for($strangersCategory)->create(['date' => '2026-12-05', 'amount' => -5000]);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary', [
+                'income' => 0,
+                'spending' => 0,
+                'net' => 0,
+                'members' => [['id' => $user->id, 'name' => 'Anna', 'income' => 0, 'spending' => 0]],
+            ])
+            ->where('budget', [
+                'totals' => ['budgeted' => 0, 'spent' => 0, 'remaining' => 0],
+                'over_budget' => [],
+            ]));
+});
