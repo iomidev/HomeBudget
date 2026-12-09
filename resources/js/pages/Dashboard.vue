@@ -4,11 +4,20 @@ import { computed } from 'vue';
 import BudgetProgress from '@/components/BudgetProgress.vue';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
+import {
+    formatAppointmentDate,
+    formatAppointmentTime,
+} from '@/lib/appointments';
 import { formatMoney } from '@/lib/money';
 import { dashboard } from '@/routes';
+import { index as appointmentsIndex } from '@/routes/appointments';
 import { report } from '@/routes/budgets';
 import { create as createTransaction } from '@/routes/transactions';
-import type { DashboardBudget, MonthSummary } from '@/types';
+import type {
+    DashboardBudget,
+    MonthSummary,
+    UpcomingAppointment,
+} from '@/types';
 
 defineOptions({
     layout: {
@@ -26,6 +35,7 @@ const props = defineProps<{
     currency?: string;
     summary: MonthSummary | null;
     budget: DashboardBudget | null;
+    appointments: UpcomingAppointment[];
 }>();
 
 const monthName = computed(() =>
@@ -179,6 +189,44 @@ const money = (cents: number): string =>
                     </p>
                 </section>
             </div>
+
+            <section class="space-y-3 rounded-lg border p-4">
+                <div class="flex items-center justify-between gap-4">
+                    <h2 class="font-medium">Upcoming appointments</h2>
+                    <Link
+                        :href="appointmentsIndex()"
+                        class="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                        >All appointments</Link
+                    >
+                </div>
+
+                <p
+                    v-if="appointments.length === 0"
+                    class="text-sm text-muted-foreground"
+                >
+                    No appointments today or in the next 7 days.
+                </p>
+                <ul v-else class="divide-y text-sm">
+                    <li
+                        v-for="appointment in appointments"
+                        :key="appointment.id"
+                        class="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2"
+                    >
+                        <span>
+                            <span class="font-medium">{{
+                                appointment.title
+                            }}</span>
+                            <span class="text-muted-foreground">
+                                · {{ appointment.member }}</span
+                            >
+                        </span>
+                        <span class="text-muted-foreground tabular-nums">
+                            {{ formatAppointmentDate(appointment.date) }},
+                            {{ formatAppointmentTime(appointment) }}
+                        </span>
+                    </li>
+                </ul>
+            </section>
         </template>
     </div>
 </template>

@@ -4,11 +4,11 @@ use App\Enums\UserRole;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('guests are redirected to the login page', function () {
+it('redirects guests to the login page', function () {
     $this->get(route('household.edit'))->assertRedirect(route('login'));
 });
 
-test('the household page shows the household and its members, owner included', function () {
+it('shows the household and its members, owner included, on the household page', function () {
     $owner = User::factory()->create(['name' => 'Anna']);
     $household = $owner->ownedHouseholds()->sole();
     $partner = User::factory()->hasAttached($household)->create(['name' => 'Ben', 'role' => UserRole::Member]);
@@ -30,7 +30,7 @@ test('the household page shows the household and its members, owner included', f
             ]));
 });
 
-test('members of other households are not listed', function () {
+it('does not list members of other households', function () {
     $user = User::factory()->create();
     $stranger = User::factory()->create();
 
@@ -42,14 +42,14 @@ test('members of other households are not listed', function () {
             ->whereNot('household.id', $stranger->currentHousehold()->id));
 });
 
-test('a user without a household gets 404', function () {
+it('returns 404 for a user without a household', function () {
     $user = User::factory()->create(['role' => UserRole::Admin]);
     $user->households()->detach();
 
     $this->actingAs($user)->get(route('household.edit'))->assertNotFound();
 });
 
-test('the page lets only those who may rename the household see the form', function (UserRole $role, bool $isOwner, bool $canUpdate) {
+it('shows the rename form only to those who may rename the household', function (UserRole $role, bool $isOwner, bool $canUpdate) {
     $household = User::factory()->create()->ownedHouseholds()->sole();
     $user = $isOwner
         ? $household->owner
@@ -65,7 +65,7 @@ test('the page lets only those who may rename the household see the form', funct
 ]);
 
 describe('rename', function () {
-    test('the owner can rename the household', function () {
+    it('lets the owner rename the household', function () {
         $owner = User::factory()->create();
         $household = $owner->ownedHouseholds()->sole();
 
@@ -77,7 +77,7 @@ describe('rename', function () {
         expect($household->fresh()->name)->toBe('Müller family');
     });
 
-    test('a member who does not own the household gets 403', function () {
+    it('returns 403 for a member who does not own the household', function () {
         $household = User::factory()->create()->ownedHouseholds()->sole();
         $member = User::factory()->hasAttached($household)->create(['role' => UserRole::Member]);
 
@@ -88,7 +88,7 @@ describe('rename', function () {
         expect($household->fresh()->name)->not->toBe('Taken over');
     });
 
-    test('a user without a household gets 403', function () {
+    it('returns 403 for a user without a household', function () {
         $user = User::factory()->create(['role' => UserRole::Admin]);
         $user->households()->detach();
 
@@ -97,7 +97,7 @@ describe('rename', function () {
             ->assertForbidden();
     });
 
-    test('renaming leaves other households untouched', function () {
+    it('leaves other households untouched when renaming', function () {
         $owner = User::factory()->create();
         $otherHousehold = User::factory()->create()->ownedHouseholds()->sole();
 
@@ -106,7 +106,7 @@ describe('rename', function () {
         expect($otherHousehold->fresh()->name)->not->toBe('Müller family');
     });
 
-    test('the name is validated', function (mixed $name) {
+    it('validates the name', function (mixed $name) {
         $owner = User::factory()->create();
 
         $this->actingAs($owner)

@@ -29,14 +29,14 @@ function transferFormInput(User $from, User $to, array $overrides = []): array
     ];
 }
 
-test('guests are redirected to the login page', function (string $routeName) {
+it('redirects guests to the login page', function (string $routeName) {
     auth()->logout();
 
     $this->get(route($routeName))->assertRedirect(route('login'));
 })->with(['transfers.index', 'transfers.create']);
 
 describe('index', function () {
-    test('lists the current month by default, newest first, with sender, receiver and amount', function () {
+    it('lists the current month by default, newest first, with sender, receiver and amount', function () {
         $older = Transfer::factory()->between($this->partner, $this->owner)->create(['date' => '2026-12-02', 'amount' => 20000, 'description' => 'Rent share']);
         $newer = Transfer::factory()->between($this->owner, $this->partner)->create(['date' => '2026-12-10']);
         Transfer::factory()->between($this->owner, $this->partner)->create(['date' => '2026-11-30']);
@@ -60,7 +60,7 @@ describe('index', function () {
                 ]));
     });
 
-    test('filters by month', function () {
+    it('filters by month', function () {
         $november = Transfer::factory()->between($this->owner, $this->partner)->create(['date' => '2026-11-30']);
         Transfer::factory()->between($this->owner, $this->partner)->create(['date' => '2026-12-01']);
 
@@ -71,7 +71,7 @@ describe('index', function () {
                 ->where('transfers.data.0.id', $november->id));
     });
 
-    test('the member filter shows transfers the member sent or received', function () {
+    it('shows transfers the member sent or received when filtering by member', function () {
         $child = User::factory()->hasAttached($this->household)->create(['role' => UserRole::Member]);
         $sent = Transfer::factory()->between($this->partner, $this->owner)->create(['date' => '2026-12-05']);
         $received = Transfer::factory()->between($this->owner, $this->partner)->create(['date' => '2026-12-04']);
@@ -85,7 +85,7 @@ describe('index', function () {
                 ->where('transfers.data.1.id', $received->id));
     });
 
-    test('never lists transfers of another household and rejects a foreign member filter', function () {
+    it('never lists transfers of another household and rejects a foreign member filter', function () {
         Transfer::factory()->create(['date' => '2026-12-05']);
         $stranger = User::factory()->create();
 
@@ -98,7 +98,7 @@ describe('index', function () {
             ->assertSessionHasErrors('member');
     });
 
-    test('a user without a household gets 403', function () {
+    it('returns 403 for a user without a household', function () {
         $user = User::factory()->create();
         $user->households()->detach();
 
@@ -107,7 +107,7 @@ describe('index', function () {
 });
 
 describe('create and store', function () {
-    test('the form defaults to the current user as sender and another member as receiver', function () {
+    it('defaults the form to the current user as sender and another member as receiver', function () {
         $this->actingAs($this->partner)
             ->get(route('transfers.create'))
             ->assertOk()
@@ -117,7 +117,7 @@ describe('create and store', function () {
                 ->where('currency', 'EUR'));
     });
 
-    test('any member records a transfer between two others, entered by them', function () {
+    it('lets any member record a transfer between two others, entered by them', function () {
         $child = User::factory()->hasAttached($this->household)->create(['role' => UserRole::Member]);
 
         $this->actingAs($child)
@@ -133,7 +133,7 @@ describe('create and store', function () {
             ->and($transfer->amount)->toBe(20000);
     });
 
-    test('the validation rules are applied', function (Closure $overrides, string $field) {
+    it('applies the validation rules', function (Closure $overrides, string $field) {
         $this->actingAs($this->owner)
             ->post(route('transfers.store'), transferFormInput($this->owner, $this->partner, $overrides->call($this)))
             ->assertSessionHasErrors($field);
@@ -147,7 +147,7 @@ describe('create and store', function () {
 });
 
 describe('edit, update and destroy', function () {
-    test('the edit form shows the transfer', function () {
+    it('shows the transfer in the edit form', function () {
         $transfer = Transfer::factory()->between($this->partner, $this->owner)->create(['amount' => 20000, 'date' => '2026-12-01']);
 
         $this->actingAs($this->owner)
@@ -160,7 +160,7 @@ describe('edit, update and destroy', function () {
                 ->where('transfer.amount', 20000));
     });
 
-    test('a member updates a transfer', function () {
+    it('lets a member update a transfer', function () {
         $transfer = Transfer::factory()->between($this->partner, $this->owner)->create();
 
         $this->actingAs($this->owner)
@@ -172,7 +172,7 @@ describe('edit, update and destroy', function () {
             ->and($transfer->fresh()->amount)->toBe(5000);
     });
 
-    test('a member deletes a transfer', function () {
+    it('lets a member delete a transfer', function () {
         $transfer = Transfer::factory()->between($this->partner, $this->owner)->create();
 
         $this->actingAs($this->owner)
@@ -183,7 +183,7 @@ describe('edit, update and destroy', function () {
         $this->assertModelMissing($transfer);
     });
 
-    test('a transfer of another household gets 403 for edit, update and delete', function () {
+    it('returns 403 for editing, updating and deleting a transfer of another household', function () {
         $foreign = Transfer::factory()->create(['amount' => 20000]);
 
         $this->actingAs($this->owner)->get(route('transfers.edit', $foreign))->assertForbidden();

@@ -6,7 +6,7 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
 describe('flag', function () {
-    test('any member flags and unflags a transaction of the household', function () {
+    it('lets any member flag and unflag a transaction of the household', function () {
         $owner = User::factory()->create();
         $member = User::factory()->hasAttached($owner->currentHousehold())->create(['role' => UserRole::Member]);
         $transaction = Transaction::factory()->for($owner)->create();
@@ -23,7 +23,7 @@ describe('flag', function () {
         expect($transaction->fresh()->flagged_at)->toBeNull();
     });
 
-    test('a transaction of another household gets 403 for flag and unflag', function () {
+    it('returns 403 for flagging and unflagging a transaction of another household', function () {
         $user = User::factory()->create();
         $unflagged = Transaction::factory()->create();
         $flagged = Transaction::factory()->create(['flagged_at' => now()]);
@@ -35,7 +35,7 @@ describe('flag', function () {
             ->and($flagged->fresh()->flagged_at)->not->toBeNull();
     });
 
-    test('the list shows the flag and offers delete only for unflagged transactions', function () {
+    it('shows the flag on the list and offers delete only for unflagged transactions', function () {
         $this->travelTo(now()->setDate(2026, 11, 15));
         $user = User::factory()->create();
         $flagged = Transaction::factory()->for($user)->create(['date' => '2026-11-10', 'flagged_at' => now()]);
@@ -54,7 +54,7 @@ describe('flag', function () {
 });
 
 describe('delete', function () {
-    test('a member deletes an unflagged transaction', function () {
+    it('lets a member delete an unflagged transaction', function () {
         $user = User::factory()->create();
         $transaction = Transaction::factory()->for($user)->create();
 
@@ -66,7 +66,7 @@ describe('delete', function () {
         $this->assertModelMissing($transaction);
     });
 
-    test('a flagged transaction gets 403, and is deletable again after unflagging', function () {
+    it('returns 403 for deleting a flagged transaction, and allows it again after unflagging', function () {
         $user = User::factory()->create();
         $transaction = Transaction::factory()->for($user)->create(['flagged_at' => now()]);
 
@@ -79,7 +79,7 @@ describe('delete', function () {
         $this->assertModelMissing($transaction);
     });
 
-    test('a flagged transaction can still be edited', function () {
+    it('still allows editing a flagged transaction', function () {
         $user = User::factory()->create();
         $transaction = Transaction::factory()->for($user)->create(['flagged_at' => now(), 'amount' => -1000]);
 
@@ -98,7 +98,7 @@ describe('delete', function () {
             ->and($transaction->fresh()->flagged_at)->not->toBeNull();
     });
 
-    test('a global admin may delete a flagged transaction', function () {
+    it('lets a global admin delete a flagged transaction', function () {
         $transaction = Transaction::factory()->create(['flagged_at' => now()]);
         $admin = User::factory()->create(['role' => UserRole::Admin]);
 
@@ -107,7 +107,7 @@ describe('delete', function () {
         $this->assertModelMissing($transaction);
     });
 
-    test('a transaction of another household gets 403', function () {
+    it('returns 403 for a transaction of another household', function () {
         $user = User::factory()->create();
         $foreign = Transaction::factory()->create();
 

@@ -2,6 +2,7 @@
 
 use App\Actions\User\DeleteUserAccount;
 use App\Enums\UserRole;
+use App\Models\Appointment;
 use App\Models\Transfer;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -39,4 +40,17 @@ it('deletes the transfers the user sent or received, and keeps others', function
     $this->assertModelMissing($sent);
     $this->assertModelMissing($received);
     expect($enteredForOthers->fresh()->created_by)->toBeNull();
+});
+
+it('deletes the user\'s appointments and keeps the other members\' appointments', function () {
+    $owner = User::factory()->create();
+    $partner = User::factory()->hasAttached($owner->currentHousehold())->create(['role' => UserRole::Member]);
+    $partnersAppointments = Appointment::factory()->count(2)->ownedBy($partner)->create();
+    $ownersAppointment = Appointment::factory()->ownedBy($owner)->create();
+
+    app(DeleteUserAccount::class)->handle($partner);
+
+    $this->assertModelMissing($partnersAppointments[0]);
+    $this->assertModelMissing($partnersAppointments[1]);
+    $this->assertModelExists($ownersAppointment);
 });

@@ -1,18 +1,19 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Models\Appointment;
 use App\Models\Budget;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('guests are redirected to the login page', function () {
+it('redirects guests to the login page', function () {
     $response = $this->get(route('dashboard'));
     $response->assertRedirect(route('login'));
 });
 
-test('authenticated users can visit the dashboard', function () {
+it('lets authenticated users visit the dashboard', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
 
@@ -20,7 +21,7 @@ test('authenticated users can visit the dashboard', function () {
     $response->assertOk();
 });
 
-test('the authenticated user\'s household is shared with the page', function () {
+it('shares the authenticated user\'s household with the page', function () {
     $user = User::factory()->create();
     $household = $user->households()->sole();
 
@@ -35,7 +36,7 @@ test('the authenticated user\'s household is shared with the page', function () 
             ]));
 });
 
-test('shows this month\'s income, spending per member and budget status with over-budget categories', function () {
+it('shows this month\'s income, spending per member and budget status with over-budget categories', function () {
     $this->travelTo(now()->setDate(2026, 12, 15));
     $owner = User::factory()->create(['name' => 'Anna']);
     $household = $owner->currentHousehold();
@@ -71,7 +72,7 @@ test('shows this month\'s income, spending per member and budget status with ove
             ]));
 });
 
-test('a user without a household sees an empty dashboard instead of an error', function () {
+it('shows an empty dashboard instead of an error to a user without a household', function () {
     $user = User::factory()->create(['role' => UserRole::Admin]);
     $user->households()->detach();
 
@@ -80,10 +81,11 @@ test('a user without a household sees an empty dashboard instead of an error', f
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('summary', null)
-            ->where('budget', null));
+            ->where('budget', null)
+            ->where('appointments', []));
 });
 
-test('lists an over-budget main category, and nothing when every category is within budget', function (int $spent, array $expectedOverBudget) {
+it('lists an over-budget main category, and nothing when every category is within budget', function (int $spent, array $expectedOverBudget) {
     $this->travelTo(now()->setDate(2026, 12, 15));
     $user = User::factory()->create();
     $rent = Category::factory()->for($user->currentHousehold())->create(['name' => 'Rent']);
@@ -101,7 +103,7 @@ test('lists an over-budget main category, and nothing when every category is wit
     'exactly on budget' => [90000, []],
 ]);
 
-test('never shows another household\'s income, spending, members or budgets', function () {
+it('never shows another household\'s income, spending, members or budgets', function () {
     $this->travelTo(now()->setDate(2026, 12, 15));
     $user = User::factory()->create(['name' => 'Anna']);
     $stranger = User::factory()->create();
@@ -123,4 +125,49 @@ test('never shows another household\'s income, spending, members or budgets', fu
                 'totals' => ['budgeted' => 0, 'spent' => 0, 'remaining' => 0],
                 'over_budget' => [],
             ]));
+});
+
+it('shows the household\'s appointments of today and the next 7 days, in start order, with their member', function () {
+    $this->travelTo(now()->setDate(2026, 12, 15)->setTime(15, 0));
+    $owner = User::factory()->create(['name' => 'Anna']);
+    $partner = User::factory()->hasAttached($owner->currentHousehold())->create(['name' => 'Ben', 'role' => UserRole::Member]);
+    $lastDay = Appointment::factory()->ownedBy($owner)->create(['title' => 'Car service', 'starts_at' => '2026-12-22 23:30', 'ends_at' => null]);
+    $earlierToday = Appointment::factory()->ownedBy($partner)->create(['title' => 'Dentist', 'starts_at' => '2026-12-15 09:00']);
+    $allDay = Appointment::factory()->ownedBy($partner)->allDay()->create(['title' => 'School trip', 'starts_at' => '2026-12-17']);
+    Appointment::factory()->ownedBy($owner)->create(['starts_at' => '2026-12-14 23:59', 'ends_at' => null]);
+    Appointment::factory()->ownedBy($owner)->create(['starts_at' => '2026-12-23 00:00', 'ends_at' => null]);
+
+    $this->actingAs($owner)
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('appointments', [
+            ['id' => $earlierToday->id, 'title' => 'Dentist', 'date' => '2026-12-15', 'all_day' => false, 'start_time' => '09:00', 'member' => 'Ben'],
+            ['id' => $allDay->id, 'title' => 'School trip', 'date' => '2026-12-17', 'all_day' => true, 'start_time' => null, 'member' => 'Ben'],
+            ['id' => $lastDay->id, 'title' => 'Car service', 'date' => '2026-12-22', 'all_day' => false, 'start_time' => '23:30', 'member' => 'Anna'],
+        ]));
+});
+
+it('shows at most the next 10 appointments', function () {
+    $this->travelTo(now()->setDate(2026, 12, 15)->setTime(8, 0));
+    $user = User::factory()->create();
+    $appointments = collect(range(1, 11))->map(fn (int $hour) => Appointment::factory()->ownedBy($user)->create([
+        'starts_at' => sprintf('2026-12-16 %02d:00', $hour + 6),
+        'ends_at' => null,
+    ]));
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('appointments', 10)
+            ->where('appointments.0.id', $appointments->first()->id)
+            ->where('appointments.9.id', $appointments[9]->id));
+});
+
+it('never shows another household\'s appointments', function () {
+    $this->travelTo(now()->setDate(2026, 12, 15));
+    $user = User::factory()->create();
+    Appointment::factory()->create(['starts_at' => '2026-12-16 09:00']);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('appointments', []));
 });

@@ -8,7 +8,7 @@ use App\Notifications\SetPassword;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('the owner can add a member, who gets a set-password email', function () {
+it('lets the owner add a member, who gets a set-password email', function () {
     Notification::fake();
     $owner = User::factory()->create();
     $household = $owner->ownedHouseholds()->sole();
@@ -24,7 +24,7 @@ test('the owner can add a member, who gets a set-password email', function () {
     Notification::assertSentTo($member, SetPassword::class);
 });
 
-test('a member who does not own the household gets 403', function () {
+it('returns 403 for a member who does not own the household', function () {
     Notification::fake();
     $household = User::factory()->create()->ownedHouseholds()->sole();
     $member = User::factory()->hasAttached($household)->create(['role' => UserRole::Member]);
@@ -37,7 +37,7 @@ test('a member who does not own the household gets 403', function () {
     Notification::assertNothingSent();
 });
 
-test('a user without a household gets 403', function () {
+it('returns 403 for a user without a household', function () {
     $user = User::factory()->create(['role' => UserRole::Admin]);
     $user->households()->detach();
 
@@ -46,7 +46,7 @@ test('a user without a household gets 403', function () {
         ->assertForbidden();
 });
 
-test('a user of another household cannot be added', function () {
+it('does not add a user of another household', function () {
     Notification::fake();
     $owner = User::factory()->create();
     $stranger = User::factory()->create();
@@ -60,7 +60,7 @@ test('a user of another household cannot be added', function () {
     Notification::assertNothingSent();
 });
 
-test('the member details are validated', function (array $input, string $field) {
+it('validates the member details', function (array $input, string $field) {
     $owner = User::factory()->create();
 
     $this->actingAs($owner)
@@ -72,7 +72,7 @@ test('the member details are validated', function (array $input, string $field) 
     'invalid email' => [['name' => 'Ben', 'email' => 'not-an-email'], 'email'],
 ]);
 
-test('the page shows the add-member form only to those who may manage members', function (UserRole $role, bool $isOwner, bool $canManageMembers) {
+it('shows the add-member form only to those who may manage members', function (UserRole $role, bool $isOwner, bool $canManageMembers) {
     $household = User::factory()->create()->ownedHouseholds()->sole();
     $user = $isOwner
         ? $household->owner
@@ -88,7 +88,7 @@ test('the page shows the add-member form only to those who may manage members', 
 ]);
 
 describe('remove', function () {
-    test('the owner can remove a member, whose account is deleted', function () {
+    it('lets the owner remove a member, whose account is deleted', function () {
         $owner = User::factory()->create();
         $member = User::factory()->hasAttached($owner->ownedHouseholds()->sole())->create(['role' => UserRole::Member]);
 
@@ -99,7 +99,7 @@ describe('remove', function () {
         $this->assertModelMissing($member);
     });
 
-    test('removing a member deletes their transfers and transactions, and keeps everyone else\'s', function () {
+    it('deletes a removed member\'s transfers and transactions, and keeps everyone else\'s', function () {
         $owner = User::factory()->create();
         $household = $owner->currentHousehold();
         [$member, $child] = User::factory()->count(2)->hasAttached($household)->create(['role' => UserRole::Member]);
@@ -122,7 +122,7 @@ describe('remove', function () {
         expect($betweenOthers->fresh()->created_by)->toBeNull();
     });
 
-    test('an admin who is a member can remove another member', function () {
+    it('lets an admin who is a member remove another member', function () {
         $household = User::factory()->create()->ownedHouseholds()->sole();
         $admin = User::factory()->hasAttached($household)->create(['role' => UserRole::Admin]);
         $member = User::factory()->hasAttached($household)->create(['role' => UserRole::Member]);
@@ -134,7 +134,7 @@ describe('remove', function () {
         $this->assertModelMissing($member);
     });
 
-    test('a member who does not own the household gets 403', function () {
+    it('returns 403 for a member who does not own the household', function () {
         $household = User::factory()->create()->ownedHouseholds()->sole();
         $member = User::factory()->hasAttached($household)->create(['role' => UserRole::Member]);
         $otherMember = User::factory()->hasAttached($household)->create(['role' => UserRole::Member]);
@@ -146,7 +146,7 @@ describe('remove', function () {
         $this->assertModelExists($otherMember);
     });
 
-    test('the owner cannot remove themselves', function () {
+    it('does not let the owner remove themselves', function () {
         $owner = User::factory()->create();
 
         $this->actingAs($owner)
@@ -156,7 +156,7 @@ describe('remove', function () {
         $this->assertModelExists($owner);
     });
 
-    test('an admin cannot remove the owner either', function () {
+    it('does not let an admin remove the owner either', function () {
         $owner = User::factory()->create();
         $admin = User::factory()->hasAttached($owner->ownedHouseholds()->sole())->create(['role' => UserRole::Admin]);
 
@@ -167,7 +167,7 @@ describe('remove', function () {
         $this->assertModelExists($owner);
     });
 
-    test('a user from another household gets 404 and is not deleted', function () {
+    it('returns 404 for a user from another household and does not delete them', function () {
         $owner = User::factory()->create();
         $stranger = User::factory()->create();
 
@@ -178,7 +178,7 @@ describe('remove', function () {
         $this->assertModelExists($stranger);
     });
 
-    test('a user without a household gets 403', function () {
+    it('returns 403 for a user without a household', function () {
         $user = User::factory()->create(['role' => UserRole::Admin]);
         $user->households()->detach();
         $someone = User::factory()->create();

@@ -48,30 +48,30 @@ beforeEach(function () {
     $this->partner = User::factory()->hasAttached($this->household)->create(['role' => UserRole::Member]);
 });
 
-test('a transfer between two members of the household is valid', function () {
+it('accepts a transfer between two members of the household', function () {
     expect(transferErrors($this->household, transferInput($this->partner, $this->owner))->all())->toBe([]);
 });
 
-test('sender and receiver must be different members', function () {
+it('requires sender and receiver to be different members', function () {
     expect(transferErrors($this->household, transferInput($this->owner, $this->owner))->first('to_user_id'))
         ->toBe('The sender and receiver must be different members.');
 });
 
-test('the sender must be a member of the household', function () {
+it('requires the sender to be a member of the household', function () {
     $stranger = User::factory()->create();
 
     expect(transferErrors($this->household, transferInput($stranger, $this->owner))->first('from_user_id'))
         ->toBe('The sender must be a member of your household.');
 });
 
-test('the receiver must be a member of the household', function () {
+it('requires the receiver to be a member of the household', function () {
     $stranger = User::factory()->create();
 
     expect(transferErrors($this->household, transferInput($this->owner, $stranger))->first('to_user_id'))
         ->toBe('The receiver must be a member of your household.');
 });
 
-test('the amount is entered as positive whole cents', function (mixed $amount) {
+it('requires the amount as positive whole cents', function (mixed $amount) {
     expect(transferErrors($this->household, transferInput($this->owner, $this->partner, ['amount' => $amount]))->keys())
         ->toBe(['amount']);
 })->with([
@@ -82,7 +82,7 @@ test('the amount is entered as positive whole cents', function (mixed $amount) {
     'missing' => '',
 ]);
 
-test('the date and description are validated', function (array $overrides, string $field) {
+it('validates the date and description', function (array $overrides, string $field) {
     expect(transferErrors($this->household, transferInput($this->owner, $this->partner, $overrides))->keys())
         ->toBe([$field]);
 })->with([
@@ -91,7 +91,7 @@ test('the date and description are validated', function (array $overrides, strin
     'description too long' => [['description' => str_repeat('a', 256)], 'description'],
 ]);
 
-test('the description is optional', function () {
+it('treats the description as optional', function () {
     expect(transferErrors($this->household, transferInput($this->owner, $this->partner, ['description' => null]))->all())
         ->toBe([]);
 });

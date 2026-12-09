@@ -24,14 +24,14 @@ function gridBudget(Category $category, string $month, int $amount): Budget
     ]);
 }
 
-test('guests are redirected to the login page', function () {
+it('redirects guests to the login page', function () {
     auth()->logout();
 
     $this->get(route('budgets.index'))->assertRedirect(route('login'));
 });
 
 describe('grid', function () {
-    test('lists active expense categories, subcategories under their parent, with this month\'s amounts', function () {
+    it('lists active expense categories, subcategories under their parent, with this month\'s amounts', function () {
         $food = Category::factory()->for($this->household)->create(['name' => 'Food']);
         $groceries = Category::factory()->childOf($food)->create(['name' => 'Groceries']);
         Category::factory()->childOf($food)->create(['name' => 'Old', 'archived_at' => now()]);
@@ -57,7 +57,7 @@ describe('grid', function () {
                 ->where('currency', 'EUR'));
     });
 
-    test('shows another month, and offers no copy when the previous month has no budgets', function () {
+    it('shows another month, and offers no copy when the previous month has no budgets', function () {
         $rent = Category::factory()->for($this->household)->create();
         gridBudget($rent, '2026-10-01', 90000);
 
@@ -69,7 +69,7 @@ describe('grid', function () {
                 ->where('canCopyFromPreviousMonth', false));
     });
 
-    test('a user without a household gets 403', function () {
+    it('returns 403 for a user without a household', function () {
         $this->user->households()->detach();
 
         $this->actingAs($this->user->fresh())->get(route('budgets.index'))->assertForbidden();
@@ -77,7 +77,7 @@ describe('grid', function () {
 });
 
 describe('setting a budget', function () {
-    test('a member sets, changes and removes the budget of a category', function () {
+    it('lets a member set, change and remove the budget of a category', function () {
         $member = User::factory()->hasAttached($this->household)->create(['role' => UserRole::Member]);
         $rent = Category::factory()->for($this->household)->create();
         $set = fn (?int $amount) => $this->actingAs($member)
@@ -94,7 +94,7 @@ describe('setting a budget', function () {
         expect($rent->budgets()->count())->toBe(0);
     });
 
-    test('rejects an income category, a category of another household and an invalid amount', function (Closure $input, string $field) {
+    it('rejects an income category, a category of another household and an invalid amount', function (Closure $input, string $field) {
         $rent = Category::factory()->for($this->household)->create();
 
         $this->actingAs($this->user)
@@ -112,7 +112,7 @@ describe('setting a budget', function () {
 });
 
 describe('copying', function () {
-    test('copies last month\'s budgets without overwriting and reports how many', function () {
+    it('copies last month\'s budgets without overwriting and reports how many', function () {
         $rent = Category::factory()->for($this->household)->create();
         $supermarket = Category::factory()->for($this->household)->create();
         gridBudget($rent, '2026-11-01', 90000);
@@ -129,7 +129,7 @@ describe('copying', function () {
             ->and($kept->fresh()->amount)->toBe(55000);
     });
 
-    test('never copies into or from another household', function () {
+    it('never copies into or from another household', function () {
         $foreignCategory = Category::factory()->create();
         gridBudget($foreignCategory, '2026-11-01', 1000);
 

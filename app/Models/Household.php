@@ -85,4 +85,14 @@ class Household extends Model
     {
         return $this->hasMany(Budget::class);
     }
+
+    /**
+     * Get the appointments of the household's members.
+     *
+     * @return HasMany<Appointment, $this>
+     */
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class);
+    }
 }

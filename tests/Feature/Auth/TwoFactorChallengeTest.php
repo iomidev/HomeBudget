@@ -8,13 +8,13 @@ beforeEach(function () {
     $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
 });
 
-test('two factor challenge redirects to login when not authenticated', function () {
+it('redirects the two factor challenge to login when not authenticated', function () {
     $response = $this->get(route('two-factor.login'));
 
     $response->assertRedirect(route('login'));
 });
 
-test('two factor challenge can be rendered', function () {
+it('renders the two factor challenge', function () {
     Features::twoFactorAuthentication([
         'confirm' => true,
         'confirmPassword' => true,

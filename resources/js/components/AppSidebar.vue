@@ -3,6 +3,7 @@ import { Link, router } from '@inertiajs/vue3';
 import {
     ArrowLeftRight,
     BookOpen,
+    CalendarDays,
     ChartColumn,
     FolderGit2,
     HandCoins,
@@ -26,6 +27,7 @@ import {
     useSidebar,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as appointmentsIndex } from '@/routes/appointments';
 import {
     index as budgetsIndex,
     report as budgetReport,
@@ -65,6 +67,11 @@ const mainNavItems: NavItem[] = [
         title: 'Categories',
         href: categoriesIndex(),
         icon: Tags,
+    },
+    {
+        title: 'Appointments',
+        href: appointmentsIndex(),
+        icon: CalendarDays,
     },
 ];
 

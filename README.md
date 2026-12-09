@@ -42,11 +42,11 @@ It is built with **Laravel 13**, **Inertia.js v3** and **Vue 3 + TypeScript**, a
 
 ### Roles
 
-| Role       | Can do                                                                                            |
-| ---------- | ------------------------------------------------------------------------------------------------- |
-| **Admin**  | Everything, for every household (`Gate::before`), except deleting a category that is still in use |
-| **Owner**  | Manage the household and its members, delete the household, plus everything a member can do       |
-| **Member** | Manage the household's categories, transactions, transfers and budgets                            |
+| Role       | Can do                                                                                             |
+| ---------- | -------------------------------------------------------------------------------------------------- |
+| **Admin**  | Everything, for every household (`Gate::before`), except deleting a category that is still in use  |
+| **Owner**  | Manage the household and its members, delete the household, plus everything a member can do        |
+| **Member** | Manage the household's categories, transactions, transfers and budgets, and their own appointments |
 
 ### Categories
 
@@ -66,11 +66,17 @@ It is built with **Laravel 13**, **Inertia.js v3** and **Vue 3 + TypeScript**, a
 - Records money one member gives another (_"Ben → Anna, 200 €"_), filtered by month and member.
 - Stored separately from transactions, so transfers **never count as income or spending**.
 
+### Appointments
+
+- Every member keeps their **own appointments** (doctor, school meeting, car service, …) with date, start and end time or _All day_, location and notes.
+- Everyone in the household sees all appointments, labelled with their member, filtered by month and member; only the member who owns an appointment can edit or delete it.
+- An **email reminder** goes to the appointment's member about 24 hours before it starts (all-day appointments: from midnight the day before), once per appointment; moving the appointment sends it again for the new time.
+
 ### Budgets and reports
 
 - **Monthly budget grid**: one row per expense category, edited inline (saves on blur or Enter), with _Copy from last month_.
 - **Budget vs actual**: budgeted, spent and remaining per category with colour-coded progress bars and a month switcher. Subcategory spending rolls up into its main category, and totals never count money twice.
-- **Dashboard**: this month's income, spending and net result, per member, plus overall budget status and the categories that are over budget.
+- **Dashboard**: this month's income, spending and net result, per member, plus overall budget status, the categories that are over budget and the household's appointments of the next 7 days.
 
 ### Authentication and account security
 
@@ -110,7 +116,7 @@ Route → Form Request → thin Controller → Action → Model
 - **Form Requests** (`app/Http/Requests/<Feature>/`) hold all validation and authorize through Policies. Every `exists` rule is scoped to the user's household, so IDs from another household are rejected. Each one hands the action a typed, documented array (`@return array{...}`) instead of raw `validated()` data.
 - **Controllers** receive the Form Request, call **one** Action and return an Inertia page or a redirect with a flash message. They contain no business logic.
 - **Actions** (`app/Actions/<Feature>/<Verb><Noun>.php`, e.g. `CreateTransaction`) are `final` classes with a single `handle()` method and typed parameters. They never see the HTTP request, so they are reused from controllers, Artisan commands and other actions alike.
-- **Policies** exist for every model and enforce household isolation (`HouseholdPolicy`, `CategoryPolicy`, `TransactionPolicy`, `TransferPolicy`, `BudgetPolicy`).
+- **Policies** exist for every model and enforce household isolation (`HouseholdPolicy`, `CategoryPolicy`, `TransactionPolicy`, `TransferPolicy`, `BudgetPolicy`, `AppointmentPolicy`).
 - **Query classes** (`app/Queries/`) hold the reports. `BudgetVsActual` and `MonthlyIncomeAndSpending` use a fixed number of aggregate queries, regardless of how many categories or transactions exist.
 - **Models** contain only relationships, casts and scopes. A shared `BelongsToHousehold` trait adds the `household()` relation and an explicit `forHousehold()` scope. There is deliberately no global scope.
 
@@ -133,6 +139,8 @@ erDiagram
     users ||--o{ transfers : "receives (to_user_id)"
     households ||--o{ budgets : has
     categories ||--o{ budgets : "monthly budget"
+    households ||--o{ appointments : has
+    users ||--o{ appointments : "own (user_id)"
 
     users { bigint id string name string email string role }
     households { bigint id bigint user_id string name char currency }
@@ -140,6 +148,7 @@ erDiagram
     transactions { bigint id bigint household_id bigint user_id bigint category_id date date bigint amount string description timestamp flagged_at bigint created_by }
     transfers { bigint id bigint household_id bigint from_user_id bigint to_user_id bigint amount date date string description bigint created_by }
     budgets { bigint id bigint household_id bigint category_id date month bigint amount }
+    appointments { bigint id bigint household_id bigint user_id string title datetime starts_at datetime ends_at boolean all_day string location text notes timestamp reminder_sent_at }
 ```
 
 ---
@@ -273,6 +282,13 @@ GitHub Actions (`.github/workflows/`):
     - always brings the site back up, even if a step fails.
 
     Deployments never run in parallel.
+
+### Server requirements
+
+Appointment reminders are sent by the scheduled `appointments:send-reminders` command (every 15 minutes) and the emails are queued, so the production server needs both of these, outside the deploy workflow:
+
+- a cron entry for the Laravel scheduler: `* * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1`
+- a permanently running queue worker (e.g. Supervisor or systemd running `php artisan queue:work`), which the deploy restarts after each release
 
 ---
 

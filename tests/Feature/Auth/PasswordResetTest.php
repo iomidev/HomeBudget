@@ -9,13 +9,13 @@ beforeEach(function () {
     $this->skipUnlessFortifyHas(Features::resetPasswords());
 });
 
-test('reset password link screen can be rendered', function () {
+it('renders the reset password link screen', function () {
     $response = $this->get(route('password.request'));
 
     $response->assertOk();
 });
 
-test('reset password link can be requested', function () {
+it('lets a user request a reset password link', function () {
     Notification::fake();
 
     $user = User::factory()->create();
@@ -25,7 +25,7 @@ test('reset password link can be requested', function () {
     Notification::assertSentTo($user, ResetPassword::class);
 });
 
-test('reset password screen can be rendered', function () {
+it('renders the reset password screen', function () {
     Notification::fake();
 
     $user = User::factory()->create();
@@ -41,7 +41,7 @@ test('reset password screen can be rendered', function () {
     });
 });
 
-test('password can be reset with valid token', function () {
+it('resets the password with a valid token', function () {
     Notification::fake();
 
     $user = User::factory()->create();
@@ -64,7 +64,7 @@ test('password can be reset with valid token', function () {
     });
 });
 
-test('password cannot be reset with invalid token', function () {
+it('does not reset the password with an invalid token', function () {
     $user = User::factory()->create();
 
     $response = $this->post(route('password.update'), [

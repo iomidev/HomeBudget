@@ -1,3 +1,4 @@
+export * from './appointment';
 export * from './auth';
 export * from './budget';
 export * from './category';
